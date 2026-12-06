@@ -46,6 +46,8 @@ jobs:
           import xml.etree.ElementTree as ET
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          ET.register_namespace("tools", "http://schemas.android.com/tools")
           tree = ET.parse(manifest)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
