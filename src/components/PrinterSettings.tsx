@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Bluetooth, Check, LoaderCircle, Printer, RefreshCw, X } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
-import { BluetoothClassic, type BluetoothDevice } from '@nossdev/bluetooth-classic'
+import { BluetoothClassic, type BluetoothDevice } from '@nosslabs/bluetooth-classic'
 import { printTestReceipt, savePrinter, type PrinterConfig } from '../lib/receiptPrinter'
 
 type Props = { onClose: () => void; onSaved: (config: PrinterConfig) => void }
