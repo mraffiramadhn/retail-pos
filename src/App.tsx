@@ -124,7 +124,7 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>Kasir</strong></div>
           <div className="topbar-actions">
-            <div className="auth-nav"><a href="/login">Masuk</a><a href="/register">Daftar</a></div>
+            <div className="auth-nav"><a href="/pos/login">Masuk</a><a href="/pos/register">Daftar</a></div>
             <span className="demo-chip"><span /> MODE DEMO</span>
             <button className="icon-button" aria-label="Bantuan"><CircleHelp size={19} /></button>
             <button className="icon-button notification-button" aria-label="Notifikasi"><Bell size={19} /><i /></button>
