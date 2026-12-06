@@ -755,3 +755,14 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 :root[data-theme="light"] :where(.status-good,.stock-low,.inline-notice,.auth-alert.error,
   .auth-alert.success,.product-art,.product-art *, .brand-mark,.avatar,.store-icon,
   .customer-avatar,.empty-cart-icon,.info-dot) { color: revert !important; }
+
+
+/* Eyebrow labels — explicit contrast in both themes */
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .auth-eyebrow {
+  color: #B5BEC4 !important;
+}
+:root[data-theme="light"] .eyebrow,
+:root[data-theme="light"] .auth-eyebrow {
+  color: #52616A !important;
+}
