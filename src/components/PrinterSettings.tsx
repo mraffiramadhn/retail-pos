@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Bluetooth, Check, LoaderCircle, Printer, RefreshCw, X } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { BluetoothClassic, type BluetoothDevice } from '@nosslabs/bluetooth-classic'
-import { defaultReceiptFormat, getSavedPrinter, printTestReceipt, savePrinter, type PrinterConfig, type ReceiptFormat } from '../lib/receiptPrinter'
+import { defaultReceiptFormat, getSavedPrinter, getSavedReceiptFormat, printTestReceipt, savePrinter, saveReceiptFormat, type PrinterConfig, type ReceiptFormat } from '../lib/receiptPrinter'
 
 type Props={onClose:()=>void;onSaved:(config:PrinterConfig)=>void;storeName:string;storeAddress:string;storePhone:string}
 const toggles:{key:keyof Pick<ReceiptFormat,'showTransactionCode'|'showReceiptNumber'|'showDateTime'|'showCashier'|'showItems'|'showPaymentMethod'|'showPaid'|'showChange'>;label:string}[]=[
@@ -17,7 +17,7 @@ export function PrinterSettings({onClose,onSaved,storeName,storeAddress,storePho
  const [devices,setDevices]=useState<BluetoothDevice[]>([])
  const [selected,setSelected]=useState<BluetoothDevice|null>(null)
  const [paperWidth,setPaperWidth]=useState<58|80>(saved?.paperWidth||58)
- const [receipt,setReceipt]=useState<ReceiptFormat>({...defaultReceiptFormat,...saved?.receipt})
+ const [receipt,setReceipt]=useState<ReceiptFormat>({...defaultReceiptFormat,...getSavedReceiptFormat()})
  const [scanning,setScanning]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[showPreview,setShowPreview]=useState(false)
  function change<K extends keyof ReceiptFormat>(key:K,value:ReceiptFormat[K]){setReceipt(v=>({...v,[key]:value}))}
  async function scanDevices(){
@@ -40,6 +40,12 @@ export function PrinterSettings({onClose,onSaved,storeName,storeAddress,storePho
   setBusy(true);setMessage('Mengirim permintaan pairing ke Android…')
   try{await BluetoothClassic.pair({address:device.address});setMessage('Selesaikan pemasangan di pengaturan Bluetooth Android, lalu cari perangkat lagi.')}
   catch(e){setMessage(e instanceof Error?e.message:'Pairing gagal.')}finally{setBusy(false)}
+ }
+ function saveFormat(){
+  const format:ReceiptFormat={...receipt,storeName:storeName.trim()||'Toko Utama',storeAddress:storeAddress.trim(),storePhone:storePhone.trim()}
+  saveReceiptFormat(format)
+  setReceipt(format)
+  setMessage('Format struk berhasil disimpan. Pengaturan printer tidak perlu diubah.')
  }
  async function saveAndTest(){
   if(!selected){setMessage('Pilih printer Bluetooth terlebih dahulu.');return}
@@ -96,7 +102,7 @@ export function PrinterSettings({onClose,onSaved,storeName,storeAddress,storePho
     </div></div>}
    </div>
    {message&&<div className="printer-message" role="status">{message}</div>}
-   <div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button><button className="primary-action" disabled={!selected||selected.state!=='bonded'||busy} onClick={saveAndTest}>{busy?<LoaderCircle className="spin" size={15}/>:<Printer size={15}/>} Tes Cetak & Simpan</button></div>
+   <div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button><button type="button" className="secondary-action" disabled={busy} onClick={saveFormat}>Simpan Format Struk</button><button className="primary-action" disabled={!selected||selected.state!=='bonded'||busy} onClick={saveAndTest}>{busy?<LoaderCircle className="spin" size={15}/>:<Printer size={15}/>} Tes Cetak & Simpan</button></div>
   </>}
   {!nativeAndroid&&<div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button></div>}
  </section></div>
