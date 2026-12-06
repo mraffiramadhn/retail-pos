@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { Sun, Moon } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 
 type AuthMode = 'login' | 'register'
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: Record<string, unknown>) => string
+      reset: (widgetId?: string) => void
+      remove: (widgetId?: string) => void
+    }
+  }
+}
 
 const POS_BASE_PATH = Capacitor.isNativePlatform() ? '' : '/pos'
 const PRODUCTION_ORIGIN = 'https://murrdhn.web.id'
@@ -19,6 +29,45 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaReady, setCaptchaReady] = useState(false)
+  const captchaContainer = useRef<HTMLDivElement>(null)
+  const captchaWidgetId = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return
+    let cancelled = false
+    const renderWidget = () => {
+      if (cancelled || !window.turnstile || !captchaContainer.current || captchaWidgetId.current) return
+      captchaWidgetId.current = window.turnstile.render(captchaContainer.current, {
+        sitekey: '0x4AAAAAAGi07q70VpvkcDTf',
+        theme: theme,
+        callback: (token: string) => { setCaptchaToken(token); setCaptchaReady(true) },
+        'expired-callback': () => { setCaptchaToken(''); setCaptchaReady(false) },
+        'error-callback': () => { setCaptchaToken(''); setCaptchaReady(false) },
+      })
+    }
+    if (window.turnstile) renderWidget()
+    else {
+      let script = document.querySelector<HTMLScriptElement>('script[data-turnstile-script]')
+      if (!script) {
+        script = document.createElement('script')
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+        script.async = true
+        script.defer = true
+        script.dataset.turnstileScript = 'true'
+        document.head.appendChild(script)
+      }
+      script.addEventListener('load', renderWidget)
+      script.addEventListener('error', () => setError('Widget verifikasi gagal dimuat. Periksa koneksi lalu muat ulang halaman.'))
+      return () => { cancelled = true; script?.removeEventListener('load', renderWidget) }
+    }
+    return () => {
+      cancelled = true
+      if (captchaWidgetId.current && window.turnstile) window.turnstile.remove(captchaWidgetId.current)
+      captchaWidgetId.current = null
+    }
+  }, [theme]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,6 +75,10 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     setMessage('')
     if (!supabase) {
       setError('Konfigurasi Supabase belum tersedia. Atur VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY pada environment deployment.')
+      return
+    }
+    if (!Capacitor.isNativePlatform() && !captchaToken) {
+      setError('Selesaikan verifikasi manusia terlebih dahulu.')
       return
     }
     setLoading(true)
@@ -37,13 +90,14 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           options: {
             data: { full_name: fullName.trim() },
             emailRedirectTo: `${PRODUCTION_ORIGIN}${POS_BASE_PATH}/login`,
+            captchaToken,
           },
         })
         if (signUpError) throw signUpError
         if (data.session) { window.location.assign(`${POS_BASE_PATH}/`); return }
         setMessage('Pendaftaran berhasil dimulai. Periksa email untuk verifikasi sebelum masuk.')
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password }, { captchaToken })
         if (signInError) throw signInError
         window.location.assign(`${POS_BASE_PATH}/`)
         return
@@ -52,6 +106,9 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       setError(caught instanceof Error ? caught.message : 'Terjadi kesalahan. Silakan coba lagi.')
     } finally {
       setLoading(false)
+      setCaptchaToken('')
+      setCaptchaReady(false)
+      if (captchaWidgetId.current && window.turnstile) window.turnstile.reset(captchaWidgetId.current)
     }
   }
 
@@ -70,7 +127,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           {isRegister && <label>Nama lengkap<input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="Nama lengkap" /></label>}
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="nama@email.com" /></label>
           <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} minLength={8} required placeholder="Minimal 8 karakter" /></label>
-          <button type="submit" disabled={loading}>{loading ? 'Memproses...' : isRegister ? 'Daftar akun' : 'Masuk'}</button>
+          {!Capacitor.isNativePlatform() && <div className="auth-captcha"><div ref={captchaContainer} /><small>Verifikasi keamanan Cloudflare Turnstile</small></div>}
+          <button type="submit" disabled={loading || (!Capacitor.isNativePlatform() && !captchaReady)}>{loading ? 'Memproses...' : isRegister ? 'Daftar akun' : 'Masuk'}</button>
         </form>
         {error && <div className="auth-alert error" role="alert">{error}</div>}
         {message && <div className="auth-alert success" role="status">{message}</div>}
