@@ -2223,3 +2223,36 @@ img,svg,canvas,video { max-width:100%; }
   stroke: currentColor !important;
   fill: none !important;
 }
+
+
+/* DARK THEME — remove light-mode surfaces left by the legacy RamaSpace palette. */
+:root[data-theme="dark"] .app-shell .date-pill {
+  background: #1C2541 !important;
+  background-color: #1C2541 !important;
+  border-color: #40516A !important;
+  color: #B5BEC4 !important;
+}
+:root[data-theme="dark"] .app-shell .date-pill b {
+  color: #76ABAE !important;
+}
+:root[data-theme="dark"] .app-shell .date-pill .live-dot {
+  background: #76ABAE !important;
+}
+:root[data-theme="dark"] .app-shell .topbar .demo-chip {
+  background: #1C2541 !important;
+  background-color: #1C2541 !important;
+  border-color: #40516A !important;
+  color: #B5BEC4 !important;
+}
+:root[data-theme="dark"] .app-shell .topbar .demo-chip > span {
+  background: #76ABAE !important;
+}
+:root[data-theme="dark"] .app-shell .avatar,
+:root[data-theme="dark"] .app-shell .avatar.small,
+:root[data-theme="dark"] .app-shell .customer-avatar {
+  background: #263746 !important;
+  background-color: #263746 !important;
+  color: #76ABAE !important;
+  border: 1px solid #405767 !important;
+  box-shadow: none !important;
+}
