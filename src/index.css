@@ -2015,3 +2015,129 @@ img,svg,canvas,video { max-width:100%; }
 .app-shell.theme-light .sidebar .side-nav > button.nav-item.active {
   color:#2F4A63 !important;
 }
+
+
+/* FINAL REPAIR: the form scrolls as one page; save stays after the last field. */
+.app-shell .product-form-backdrop {
+  display:block !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  height:100dvh !important;
+  max-height:100dvh !important;
+  padding:12px 12px calc(150px + env(safe-area-inset-bottom)) !important;
+}
+.app-shell .product-form-backdrop > form.product-form-modal {
+  display:flex !important;
+  flex-direction:column !important;
+  position:static !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow:visible !important;
+  margin:0 auto !important;
+  flex:none !important;
+}
+.app-shell .product-form-backdrop > form.product-form-modal > button.full-action {
+  position:relative !important;
+  top:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  left:auto !important;
+  inset:auto !important;
+  align-self:stretch !important;
+  order:99 !important;
+  flex:none !important;
+  transform:none !important;
+  margin:18px 0 0 !important;
+  box-shadow:none !important;
+}
+@media(max-width:600px) {
+  .app-shell .product-form-backdrop { padding:8px 8px calc(145px + env(safe-area-inset-bottom)) !important; }
+  .app-shell .product-form-backdrop > form.product-form-modal { width:100% !important; }
+}
+
+/* Restore the complete six-item bottom navigation: every icon AND its label.
+   Only the outer floating capsule has a surface; individual items stay transparent. */
+.app-shell .sidebar {
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  width:max-content !important;
+  max-width:calc(100vw - 16px) !important;
+  height:auto !important;
+  min-height:0 !important;
+  overflow:visible !important;
+  background:#1C2541 !important;
+  border:1px solid #40516A !important;
+  border-radius:999px !important;
+}
+.app-shell.theme-light .sidebar {
+  background:#EBEBD8 !important;
+  border-color:#C9CFCB !important;
+}
+.app-shell .sidebar > .side-nav {
+  display:contents !important;
+  flex:0 0 auto !important;
+}
+.app-shell .sidebar > .nav-label,
+.app-shell .sidebar > .brand-lockup,
+.app-shell .sidebar > .store-switcher,
+.app-shell .sidebar > .sidebar-bottom { display:none !important; }
+.app-shell .sidebar .side-nav > .nav-item,
+.app-shell .sidebar .side-nav > .nav-item:not(.active),
+.app-shell .sidebar .side-nav > .nav-item.active {
+  display:flex !important;
+  flex:0 1 auto !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:clamp(48px,12vw,88px) !important;
+  min-width:0 !important;
+  max-width:90px !important;
+  height:54px !important;
+  padding:5px 4px !important;
+  gap:3px !important;
+  border:0 !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  transform:none !important;
+  overflow:visible !important;
+  font-family:Manrope,Inter,system-ui,sans-serif !important;
+  font-size:9px !important;
+  font-weight:600 !important;
+  line-height:1.15 !important;
+  white-space:nowrap !important;
+  text-align:center !important;
+}
+.app-shell.theme-dark .sidebar .side-nav > .nav-item { color:#D6E0E2 !important; }
+.app-shell.theme-dark .sidebar .side-nav > .nav-item.active { color:#76ABAE !important; }
+.app-shell.theme-light .sidebar .side-nav > .nav-item { color:#52616A !important; }
+.app-shell.theme-light .sidebar .side-nav > .nav-item.active { color:#2F4A63 !important; }
+.app-shell .sidebar .side-nav > .nav-item svg,
+.app-shell .sidebar .side-nav > .nav-item.active svg {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  flex:0 0 19px !important;
+  width:19px !important;
+  height:19px !important;
+  color:currentColor !important;
+  stroke:currentColor !important;
+  fill:none !important;
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+}
+.app-shell .sidebar .side-nav > .nav-item .nav-indicator { display:none !important; }
+@media(max-width:380px) {
+  .app-shell .sidebar .side-nav > .nav-item,
+  .app-shell .sidebar .side-nav > .nav-item:not(.active),
+  .app-shell .sidebar .side-nav > .nav-item.active {
+    width:clamp(43px,14vw,54px) !important;
+    font-size:8px !important;
+  }
+}
