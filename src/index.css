@@ -1669,3 +1669,121 @@ img,svg,canvas,video { max-width:100%; }
   outline:2px solid rgba(118,171,174,.65) !important;
   outline-offset:2px !important;
 }
+
+
+/* Product form: reserve a real safe zone for the floating navigation. */
+.product-form-backdrop {
+  z-index:90 !important;
+  display:flex !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  overflow-y:auto !important;
+  padding:14px 14px calc(132px + env(safe-area-inset-bottom)) !important;
+  overscroll-behavior:contain;
+}
+.product-form-modal {
+  width:min(100%,620px) !important;
+  max-height:calc(100dvh - 154px - env(safe-area-inset-bottom)) !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:0 auto !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  padding:20px !important;
+  scrollbar-gutter:stable;
+}
+.product-form-modal > .full-action {
+  position:sticky !important;
+  bottom:0 !important;
+  z-index:5 !important;
+  min-height:48px !important;
+  margin:16px 0 0 !important;
+  box-shadow:0 -10px 16px rgba(20,32,43,.14) !important;
+}
+@media(max-width:600px) {
+  .product-form-backdrop {
+    padding:8px 8px calc(124px + env(safe-area-inset-bottom)) !important;
+  }
+  .product-form-modal {
+    width:100% !important;
+    max-height:calc(100dvh - 138px - env(safe-area-inset-bottom)) !important;
+    padding:16px !important;
+  }
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .product-form-backdrop {
+    padding:6px 10px calc(112px + env(safe-area-inset-bottom)) !important;
+  }
+  .product-form-modal {
+    max-height:calc(100dvh - 124px - env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Variation editor uses the same coherent RamaSpace theme as the form. */
+.variant-editor {
+  margin:14px 0 !important;
+  padding:13px !important;
+  border-radius:10px !important;
+}
+:root:not([data-theme="light"]) .variant-editor {
+  background:#263746 !important;
+  border:1px solid #405767 !important;
+  color:#F1EEE7 !important;
+}
+:root:not([data-theme="light"]) .variant-editor-heading strong,
+:root:not([data-theme="light"]) .variant-editor .field-label {
+  color:#E8EDE7 !important;
+}
+:root:not([data-theme="light"]) .variant-editor-heading small {
+  color:#B9C7C9 !important;
+}
+:root:not([data-theme="light"]) .variant-draft {
+  background:transparent !important;
+  border-top:1px solid #405767 !important;
+}
+:root:not([data-theme="light"]) .variant-editor input {
+  background:#1C2A36 !important;
+  border:1px solid #405767 !important;
+  color:#F1EEE7 !important;
+}
+:root:not([data-theme="light"]) .variant-toggle button {
+  background:#1C2A36 !important;
+  border:1px solid #405767 !important;
+  color:#E8EDE7 !important;
+}
+:root:not([data-theme="light"]) .variant-toggle button.selected {
+  background:#76ABAE !important;
+  border-color:#76ABAE !important;
+  color:#18343A !important;
+}
+:root[data-theme="light"] .variant-editor {
+  background:#F7F4ED !important;
+  border:1px solid #D9D4C8 !important;
+  color:#303841 !important;
+}
+:root[data-theme="light"] .variant-editor-heading strong,
+:root[data-theme="light"] .variant-editor .field-label {
+  color:#303841 !important;
+}
+:root[data-theme="light"] .variant-editor-heading small {
+  color:#687572 !important;
+}
+:root[data-theme="light"] .variant-draft {
+  background:transparent !important;
+  border-top:1px solid #DED9CE !important;
+}
+:root[data-theme="light"] .variant-editor input {
+  background:#FFFDFA !important;
+  border:1px solid #D5D0C4 !important;
+  color:#303841 !important;
+}
+:root[data-theme="light"] .variant-toggle button {
+  background:#EBEBD8 !important;
+  border:1px solid #D5D0C4 !important;
+  color:#303841 !important;
+}
+:root[data-theme="light"] .variant-toggle button.selected {
+  background:#76ABAE !important;
+  border-color:#76ABAE !important;
+  color:#18343A !important;
+}
