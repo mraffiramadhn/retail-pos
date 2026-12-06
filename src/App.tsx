@@ -2,6 +2,7 @@ const qrisMatrixBits = BigInt('0x00000000000000000000000000000000000000000000000
 const qrisPath = (() => { let d = ''; for (let y = 0; y < 73; y++) { let x = 0; while (x < 73) { const i = y * 73 + x; if (qrisMatrixBits[i] === '1') { const start = x; while (x < 73 && qrisMatrixBits[y * 73 + x] === '1') x++; const w = x - start; d += 'M' + start + ' ' + y + 'h' + w + 'v1h-' + w + 'z'; } else x++; } } return d; })();
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import type { FormEvent } from 'react'
 import {
   Archive, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList,
@@ -32,7 +33,7 @@ const stockOf = (p: Product) => {
   const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory
   return Number(inv?.quantity_on_hand || 0)
 }
-const base = '/pos'
+const base = Capacitor.isNativePlatform() ? '' : '/pos'
 const todayStart = () => { const d = new Date(); d.setHours(0,0,0,0); return d.toISOString() }
 
 export default function App() {
