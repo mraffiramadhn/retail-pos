@@ -13,7 +13,7 @@ export type SaleReceipt = {
 const STORAGE_KEY = 'retail-pos-bluetooth-printer'
 const RECEIPT_FORMAT_KEY = 'retail-pos-receipt-format'
 const normalizeConfig=(v:any):PrinterConfig=>({...v,paperWidth:v?.paperWidth===80?80:58,receipt:{...defaultReceiptFormat,...(v?.receipt||{})}})
-export const getSavedPrinter=():PrinterConfig|null=>{try{const raw=localStorage.getItem(STORAGE_KEY);return raw?normalizeConfig(JSON.parse(raw)):null}catch{return null}}
+export const getSavedPrinter=():PrinterConfig|null=>{try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return null;const config=normalizeConfig(JSON.parse(raw));const format=localStorage.getItem(RECEIPT_FORMAT_KEY);return format?{...config,receipt:{...config.receipt,...JSON.parse(format)}}:config}catch{return null}}
 export const savePrinter=(config:PrinterConfig)=>localStorage.setItem(STORAGE_KEY,JSON.stringify(normalizeConfig(config)))
 export const getSavedReceiptFormat=():ReceiptFormat=>{try{const raw=localStorage.getItem(RECEIPT_FORMAT_KEY);return raw?{...defaultReceiptFormat,...JSON.parse(raw)}:({...defaultReceiptFormat,...getSavedPrinter()?.receipt})}catch{return {...defaultReceiptFormat}}}
 export const saveReceiptFormat=(format:ReceiptFormat)=>localStorage.setItem(RECEIPT_FORMAT_KEY,JSON.stringify({...defaultReceiptFormat,...format}))
