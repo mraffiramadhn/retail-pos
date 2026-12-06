@@ -951,3 +951,13 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
     box-shadow: 0 -12px 20px #2F4A63 !important;
   }
 }
+
+
+/* Transaction ID: keep dark text on the pale mint receipt panel in every theme. */
+:root[data-theme="dark"] .success-code strong,
+:root[data-theme="light"] .success-code strong {
+  color: #303841 !important;
+  -webkit-text-fill-color: #303841 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
