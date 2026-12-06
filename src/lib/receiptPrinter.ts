@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { BluetoothClassic } from '@nosslabs/bluetooth-classic'
 
-export type ReceiptFormat={storeName:string;storeAddress:string;storePhone:string;title:string;showTransactionCode:boolean;showReceiptNumber:boolean;showDateTime:boolean;showCashier:boolean;showItems:boolean;showPaymentMethod:boolean;showPaid:boolean;showChange:boolean;fontSize:'small'|'normal'|'large';alignment:'left'|'center'}
+export type ReceiptFormat={storeName:string;storeAddress:string;storePhone:string;title:string;footer:string;showTransactionCode:boolean;showReceiptNumber:boolean;showDateTime:boolean;showCashier:boolean;showItems:boolean;showPaymentMethod:boolean;showPaid:boolean;showChange:boolean;fontSize:'small'|'normal'|'large';alignment:'left'|'center'}
 export const defaultReceiptFormat:ReceiptFormat={storeName:'RamaSpace Retail',storeAddress:'',storePhone:'',title:'STRUK PEMBELIAN',footer:'Terima kasih telah berbelanja!\nSimpan struk ini.',showTransactionCode:true,showReceiptNumber:true,showDateTime:true,showCashier:true,showItems:true,showPaymentMethod:true,showPaid:true,showChange:true,fontSize:'normal',alignment:'center'}
 export type PrinterConfig={name:string;address:string;paperWidth:58|80;receipt:ReceiptFormat}
 export type SaleReceipt = {
