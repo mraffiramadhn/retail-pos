@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  Archive, BarChart3, Bell, Check, ChevronDown, CircleHelp, ClipboardList,
-  LayoutDashboard, LogOut, Minus, PackagePlus, Plus, Search, Settings2,
-  ShoppingBag, ShoppingCart, Trash2, Wallet, X, RefreshCw,
+  Archive, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList,
+  LayoutDashboard, LogOut, Minus, Plus, Search,
+  ShoppingBag, ShoppingCart, Trash2, X, RefreshCw,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
