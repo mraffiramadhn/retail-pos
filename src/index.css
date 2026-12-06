@@ -2393,3 +2393,22 @@ img,svg,canvas,video { max-width:100%; }
   .product-form-backdrop,.product-form-modal,.product-success-toast,.success-backdrop,
   .success-card,.success-icon,.button-spinner { animation:none !important; transition:none !important; }
 }
+
+
+/* Product selection feedback: tap response and newly-added cart row entrance. */
+@keyframes rs-cart-line-in {
+  from { opacity:0; transform:translateX(14px) scale(.985); }
+  to { opacity:1; transform:translateX(0) scale(1); }
+}
+.app-shell .product-card {
+  transition:transform 170ms ease,box-shadow 220ms ease,border-color 220ms ease !important;
+}
+.app-shell .product-card:active:not(:disabled) { transform:scale(.975); }
+.app-shell .product-card:active:not(:disabled) .quick-add { transform:scale(1.16); }
+.app-shell .product-card .quick-add { transition:transform 180ms cubic-bezier(.2,.8,.2,1),background-color 180ms ease !important; }
+.app-shell .cart-lines .cart-line { animation:rs-cart-line-in 300ms cubic-bezier(.2,.75,.25,1) both; }
+.app-shell .variant-options .variant-option { transition:transform 160ms ease,background-color 180ms ease,border-color 180ms ease !important; }
+.app-shell .variant-options .variant-option:active { transform:scale(.985); }
+@media (prefers-reduced-motion:reduce) {
+  .app-shell .product-card,.app-shell .cart-lines .cart-line,.app-shell .variant-options .variant-option { animation:none !important; transition:none !important; }
+}
