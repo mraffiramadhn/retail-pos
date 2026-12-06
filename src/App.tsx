@@ -528,14 +528,14 @@ export default function App() {
       <div className="nav-label">WORKSPACE</div>
       <nav className="side-nav">
         <button className={'nav-item '+(page==='dashboard'?'active':'')} onClick={()=>setPage('dashboard')}><LayoutDashboard size={18}/>Dashboard</button>
-        <button className={'nav-item '+(page==='kasir'?'active':'')} onClick={()=>setPage('kasir')}><ShoppingCart size={18}/>Kasir</button>
-        <button className={'nav-item '+(page==='produk'?'active':'')} onClick={()=>setPage('produk')}><Archive size={18}/>Produk & Stok</button>
-        <button className={'nav-item '+(page==='transaksi'?'active':'')} onClick={()=>setPage('transaksi')}><ClipboardList size={18}/>Transaksi</button>
+        <button className={'nav-item '+(page==='kasir'?'active':'')} onClick={()=>setPage('kasir')}><ShoppingCart size={18}/>Cashier</button>
+        <button className={'nav-item '+(page==='produk'?'active':'')} onClick={()=>setPage('produk')}><Archive size={18}/>Products & Stock</button>
+        <button className={'nav-item '+(page==='transaksi'?'active':'')} onClick={()=>setPage('transaksi')}><ClipboardList size={18}/>Transactions</button>
       </nav>
       <div className="nav-label management-label">PENGELOLAAN</div>
       <nav className="side-nav">
-        <button className={'nav-item '+(page==='laporan'?'active':'')} onClick={()=>setPage('laporan')}><BarChart3 size={18}/>Laporan</button>
-        <button className={'nav-item '+(page==='pengaturan'?'active':'')} onClick={()=>setPage('pengaturan')}><Settings size={18}/>Pengaturan</button>
+        <button className={'nav-item '+(page==='laporan'?'active':'')} onClick={()=>setPage('laporan')}><BarChart3 size={18}/>Reports</button>
+        <button className={'nav-item '+(page==='pengaturan'?'active':'')} onClick={()=>setPage('pengaturan')}><Settings size={18}/>Settings</button>
       </nav>
       <div className="sidebar-bottom">
         <div className="profile-card"><div className="avatar">{user.full_name.slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>{user.full_name}</strong><span>{isAdmin?'Administrator':'Kasir'}</span></div><button className="icon-button" onClick={logout} title="Keluar"><LogOut size={16}/></button></div>
