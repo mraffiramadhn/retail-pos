@@ -265,7 +265,7 @@ export default function App() {
     else { setCategoryName(''); setShowCategoryForm(false); setNotice('Kategori berhasil dibuat.'); await loadData() }
   }
 
-  const currentPath = window.location.pathname.replace(/\\/+$/, '')
+  const currentPath = window.location.pathname.endsWith('/') ? window.location.pathname.slice(0,-1) : window.location.pathname
   if (currentPath.startsWith(base + '/trx/')) return <PublicTransactionPage code={decodeURIComponent(currentPath.slice((base + '/trx/').length))} />
   if (currentPath === base + '/trx') return <TransactionHistoryPage />
   if (authLoading) return <div className="auth-shell"><div className="auth-card">Memuat sesi Retail POS…</div></div>
