@@ -697,3 +697,61 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 :root[data-theme="light"] .auth-shell { background:#EFE8DD !important; }
 :root[data-theme="light"] .theme-toggle,
 :root[data-theme="light"] .auth-theme-toggle { background:#EBEBD8 !important; border-color:#d5cec2 !important; color:#303841 !important; }
+
+
+/* TEXT CONTRAST FIX v2 — consistent foregrounds across every POS surface */
+:root[data-theme="dark"] :where(.app-shell,.auth-shell,.transaction-page) {
+  color: #EFE8DD !important;
+}
+:root[data-theme="dark"] :where(.app-shell,.auth-shell,.transaction-page) :where(h1,h2,h3,h4,p,span,strong,b,small,label,th,td,li,dt,dd,figcaption,output) {
+  color: #EFE8DD !important;
+}
+/* Secondary information stays softer, but remains readable */
+:root[data-theme="dark"] :where(.page-heading p,.muted-text,.breadcrumbs,.breadcrumbs b,
+  .catalog-meta span,.product-info>span,.product-footer small,.cart-header p,
+  .customer-select span,.empty-cart span,.line-detail>span,.catalog-footnote,
+  .cart-summary>div:not(.inline-notice),.checkout-hint,.loading-line,
+  .data-table th,.data-table td small,.modal-heading p,.change-preview,
+  .auth-intro,.auth-brand small,.auth-switch,.auth-footnote,.auth-form label,
+  .transaction-muted,.transaction-row small,.sidebar-version,.nav-label,
+  .store-copy span,.profile-copy span) {
+  color: #B5BEC4 !important;
+}
+:root[data-theme="dark"] :where(input,select,textarea) { color:#EFE8DD !important; }
+:root[data-theme="dark"] :where(input,textarea)::placeholder { color:#B5BEC4 !important; opacity:.78; }
+:root[data-theme="dark"] :where(.primary-action,.checkout-button,.quick-add,.transaction-button,
+  .auth-form button,.auth-nav a:last-child,.category-chip.selected,.nav-item.active) {
+  color:#EFE8DD !important;
+}
+:root[data-theme="dark"] :where(.status-good,.stock-low,.inline-notice,.auth-alert.error,
+  .auth-alert.success,.product-art,.product-art *, .brand-mark,.avatar,.store-icon,
+  .customer-avatar,.empty-cart-icon,.info-dot) { color: revert !important; }
+
+/* Light mode: dark text on all light surfaces; dark sidebar keeps light text */
+:root[data-theme="light"] :where(.app-shell,.auth-shell,.transaction-page) {
+  color: #303841 !important;
+}
+:root[data-theme="light"] :where(.app-shell,.auth-shell,.transaction-page) :where(h1,h2,h3,h4,p,span,strong,b,small,label,th,td,li,dt,dd,figcaption,output) {
+  color: #303841 !important;
+}
+:root[data-theme="light"] :where(.page-heading p,.muted-text,.breadcrumbs,.breadcrumbs b,
+  .catalog-meta span,.product-info>span,.product-footer small,.cart-header p,
+  .customer-select span,.empty-cart span,.line-detail>span,.catalog-footnote,
+  .cart-summary>div:not(.inline-notice),.checkout-hint,.loading-line,
+  .data-table th,.data-table td small,.modal-heading p,.change-preview,
+  .auth-intro,.auth-brand small,.auth-switch,.auth-footnote,.auth-form label,
+  .transaction-muted,.transaction-row small) {
+  color: #52616A !important;
+}
+:root[data-theme="light"] .sidebar :where(h1,h2,h3,h4,p,span,strong,b,small,label,th,td,li) {
+  color:#EFE8DD !important;
+}
+:root[data-theme="light"] :where(input,select,textarea) { color:#303841 !important; }
+:root[data-theme="light"] :where(input,textarea)::placeholder { color:#68747B !important; opacity:1; }
+:root[data-theme="light"] :where(.primary-action,.checkout-button,.quick-add,.transaction-button,
+  .auth-form button,.auth-nav a:last-child,.category-chip.selected,.nav-item.active) {
+  color:#EFE8DD !important;
+}
+:root[data-theme="light"] :where(.status-good,.stock-low,.inline-notice,.auth-alert.error,
+  .auth-alert.success,.product-art,.product-art *, .brand-mark,.avatar,.store-icon,
+  .customer-avatar,.empty-cart-icon,.info-dot) { color: revert !important; }
