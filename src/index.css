@@ -1258,3 +1258,15 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 }
 :root[data-theme] .app-shell .app-notice button:hover { background:rgba(118,171,174,.38) !important; }
 :root[data-theme] .app-shell .inline-notice { margin-top:8px; }
+
+
+/* Selected variant in the cashier topping picker: darker teal with consistently white text. */
+:root[data-theme] .app-shell .variant-options .variant-option.selected {
+  background:#2F4A63 !important;
+  border:1px solid #76ABAE !important;
+  color:#FFFFFF !important;
+  box-shadow:inset 0 0 0 1px rgba(118,171,174,.16), 0 2px 8px rgba(0,0,0,.16) !important;
+}
+:root[data-theme] .app-shell .variant-options .variant-option.selected :where(span,strong,small,b) {
+  color:#FFFFFF !important;
+}
