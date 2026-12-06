@@ -39,6 +39,35 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - name: Generate Android project
         run: npx cap add android
+      - name: Declare Bluetooth permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          permissions = [
+              ("android.permission.ACCESS_FINE_LOCATION", None),
+              ("android.permission.BLUETOOTH", "30"),
+              ("android.permission.BLUETOOTH_ADMIN", "30"),
+              ("android.permission.BLUETOOTH_SCAN", None),
+              ("android.permission.BLUETOOTH_CONNECT", None),
+          ]
+          existing = {node.get(android + "name") for node in root.findall("uses-permission")}
+          for name, max_sdk in permissions:
+              if name in existing:
+                  continue
+              node = ET.Element("uses-permission", {android + "name": name})
+              if max_sdk:
+                  node.set(android + "maxSdkVersion", max_sdk)
+              root.insert(0, node)
+          ET.indent(tree, space="    ")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("Bluetooth permissions added to AndroidManifest.xml")
+          PY
       - name: Sync native plugins
         run: npx cap sync android
       - name: Build debug APK
