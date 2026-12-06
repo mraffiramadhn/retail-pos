@@ -308,7 +308,36 @@ export default function App() {
           </section>
           <aside className="cart-panel"><div className="cart-header"><div><h2>Keranjang</h2><p>{cartCount} item dipilih</p></div><button className="clear-button" onClick={()=>setCart([])} disabled={!cart.length}><Trash2 size={15}/>Kosongkan</button></div>
             <div className="customer-select"><div className="customer-avatar">{user.full_name.slice(0,1).toUpperCase()}</div><div><strong>{user.full_name}</strong><span>Kasir transaksi</span></div></div>
-            <div className="cart-lines">{!cart.length?<div className="empty-cart"><div className="empty-cart-icon"><ShoppingCart size={23}/></div><strong>Keranjang masih kosong</strong><span>Pilih produk dari katalog untuk memulai transaksi.</span></div>:cart.map(l=><div className="cart-line" key={cartLineKey(l)}><div className="line-thumb blue">{l.product.name.slice(0,2).toUpperCase()}</div><div className="line-detail"><strong>{l.product.name}</strong>{l.variant&&<small>{l.variant.name}{l.variant.description?' • '+l.variant.description:''}</small>}<span>{money(Number(l.product.selling_price)+Number(l.variant?.extra_price||0))}</span><div className="quantity-control"><button onClick={()=>changeQty(cartLineKey(l),-1)}><Minus size={12}/></button><b>{l.quantity}</b><button onClick={()=>changeQty(cartLineKey(l),1)}><Plus size={12}/></button></div></div><div className="line-total"><strong>{money((Number(l.product.selling_price)+Number(l.variant?.extra_price||0))*l.quantity)}</strong><button onClick={()=>removeCartLine(cartLineKey(l))}><Trash2 size={14}/></button></div></div>)</div>
+            <div className="cart-lines">
+              {cart.length === 0 ? (
+                <div className="empty-cart">
+                  <div className="empty-cart-icon"><ShoppingCart size={23}/></div>
+                  <strong>Keranjang masih kosong</strong>
+                  <span>Pilih produk dari katalog untuk memulai transaksi.</span>
+                </div>
+              ) : cart.map((line) => {
+                const unitPrice = Number(line.product.selling_price) + Number(line.variant?.extra_price || 0)
+                return (
+                  <div className="cart-line" key={cartLineKey(line)}>
+                    <div className="line-thumb blue">{line.product.name.slice(0,2).toUpperCase()}</div>
+                    <div className="line-detail">
+                      <strong>{line.product.name}</strong>
+                      {line.variant ? <small>{line.variant.name}{line.variant.description ? ' • ' + line.variant.description : ''}</small> : null}
+                      <span>{money(unitPrice)}</span>
+                      <div className="quantity-control">
+                        <button type="button" onClick={() => changeQty(cartLineKey(line),-1)}><Minus size={12}/></button>
+                        <b>{line.quantity}</b>
+                        <button type="button" onClick={() => changeQty(cartLineKey(line),1)}><Plus size={12}/></button>
+                      </div>
+                    </div>
+                    <div className="line-total">
+                      <strong>{money(unitPrice * line.quantity)}</strong>
+                      <button type="button" onClick={() => removeCartLine(cartLineKey(line))}><Trash2 size={14}/></button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
             <div className="cart-summary"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><div><span>Diskon</span><strong>{money(0)}</strong></div><div className="grand-total"><span>Total pembayaran</span><strong>{money(cartTotal)}</strong></div><button className="checkout-button" disabled={!cart.length} onClick={()=>{setPayOpen(true);setReceived(String(cartTotal))}}>Proses Pembayaran <span>{money(cartTotal)} <ChevronDown size={15}/></span></button><p className="checkout-hint"><Check size={13}/> Stok tidak dapat menjadi negatif</p></div>
           </aside>
         </div>}
