@@ -65,7 +65,7 @@ async function sendBytes(config: PrinterConfig, bytes: number[]) {
 }
 
 export async function printSaleReceipt(sale: SaleReceipt, cashier: string, config: PrinterConfig) {
-  await sendBytes(config, buildSaleBytes(sale, cashier, config.paperWidth))
+  await sendBytes(config, buildSaleBytes(sale, cashier, config))
 }
 
 export async function printTestReceipt(config:PrinterConfig){
