@@ -99,6 +99,51 @@ jobs:
           PY
       - name: Sync native plugins
         run: npx cap sync android
+      - name: Finalize adaptive Retail-Post launcher icons
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          source = Image.open("assets/retail-post-icon.png").convert("RGBA")
+          # Keep the original full-bleed artwork for legacy launcher icons.
+          # Adaptive launchers crop to a mask, so use a transparent foreground
+          # with the complete mark scaled into Android's central safe zone.
+          source_pixels = source.load()
+          for y in range(source.height):
+              for x in range(source.width):
+                  r, g, b, a = source_pixels[x, y]
+                  if r > 245 and g > 245 and b > 245:
+                      source_pixels[x, y] = (255, 255, 255, 0)
+
+          for density, size in {
+              "mdpi": 108,
+              "hdpi": 162,
+              "xhdpi": 216,
+              "xxhdpi": 324,
+              "xxxhdpi": 432,
+          }.items():
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              mark = source.copy()
+              mark.thumbnail((int(size * 0.66), int(size * 0.66)), Image.Resampling.LANCZOS)
+              canvas.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
+              out = Path(f"android/app/src/main/res/drawable-{density}/ic_launcher_foreground.png")
+              out.parent.mkdir(parents=True, exist_ok=True)
+              canvas.save(out)
+
+          adaptive = Path("android/app/src/main/res/mipmap-anydpi-v26")
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/white" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          '''
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          print("Adaptive launcher icons now use the Retail-Post RP logo.")
+          PY
       - name: Fix Bluetooth plugin location permission declaration
         run: |
           python3 - <<'PY'
