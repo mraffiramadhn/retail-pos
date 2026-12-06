@@ -310,7 +310,7 @@ export default function App() {
   useEffect(() => {
     let alive = true
     let redirecting = false
-    const withTimeout = <T,>(promise: Promise<T>, label: string) => Promise.race([
+    const withTimeout = <T,>(promise: PromiseLike<T>, label: string) => Promise.race([
       promise,
       new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error(label + ' timed out. Periksa koneksi internet lalu coba muat ulang.')), 15000)),
     ])
