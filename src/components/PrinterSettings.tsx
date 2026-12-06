@@ -4,14 +4,14 @@ import { Capacitor } from '@capacitor/core'
 import { BluetoothClassic, type BluetoothDevice } from '@nosslabs/bluetooth-classic'
 import { defaultReceiptFormat, getSavedPrinter, printTestReceipt, savePrinter, type PrinterConfig, type ReceiptFormat } from '../lib/receiptPrinter'
 
-type Props={onClose:()=>void;onSaved:(config:PrinterConfig)=>void}
+type Props={onClose:()=>void;onSaved:(config:PrinterConfig)=>void;storeName:string;storeAddress:string;storePhone:string}
 const toggles:{key:keyof Pick<ReceiptFormat,'showTransactionCode'|'showReceiptNumber'|'showDateTime'|'showCashier'|'showItems'|'showPaymentMethod'|'showPaid'|'showChange'>;label:string}[]=[
  {key:'showTransactionCode',label:'ID transaksi'},{key:'showReceiptNumber',label:'Nomor struk'},
  {key:'showDateTime',label:'Tanggal dan waktu'},{key:'showCashier',label:'Nama kasir'},
  {key:'showItems',label:'Daftar produk dan harga'},{key:'showPaymentMethod',label:'Metode pembayaran'},
  {key:'showPaid',label:'Nominal dibayar'},{key:'showChange',label:'Uang kembalian'}
 ]
-export function PrinterSettings({onClose,onSaved}:Props){
+export function PrinterSettings({onClose,onSaved,storeName,storeAddress,storePhone}:Props){
  const nativeAndroid=Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='android'
  const saved=getSavedPrinter()
  const [devices,setDevices]=useState<BluetoothDevice[]>([])
@@ -43,7 +43,7 @@ export function PrinterSettings({onClose,onSaved}:Props){
  }
  async function saveAndTest(){
   if(!selected){setMessage('Pilih printer Bluetooth terlebih dahulu.');return}
-  const config:PrinterConfig={name:selected.name||'Printer Thermal',address:selected.address,paperWidth,receipt}
+  const config:PrinterConfig={name:selected.name||'Printer Thermal',address:selected.address,paperWidth,receipt:{...receipt,storeName:storeName.trim()||'Toko Utama',storeAddress:storeAddress.trim(),storePhone:storePhone.trim()}}
   setBusy(true);setMessage('Mengirim tes cetak…')
   try{await printTestReceipt(config);savePrinter(config);setMessage('Tes cetak berhasil. Pengaturan printer dan format struk disimpan.');onSaved(config)}
   catch(e){setMessage(e instanceof Error?e.message:'Tes cetak gagal. Periksa printer dan koneksi Bluetooth.')}finally{setBusy(false)}
@@ -57,7 +57,7 @@ export function PrinterSettings({onClose,onSaved}:Props){
    </div>
    <div className="printer-section"><strong>Ukuran kertas</strong><div className="printer-paper-options"><button className={paperWidth===58?'active':''} onClick={()=>setPaperWidth(58)}>58 mm</button><button className={paperWidth===80?'active':''} onClick={()=>setPaperWidth(80)}>80 mm</button></div></div>
    <div className="printer-section"><strong>Identitas struk</strong>
-    <label className="printer-field">Nama toko<input maxLength={40} value={receipt.storeName} onChange={e=>change('storeName',e.target.value)} placeholder="Nama toko"/></label>
+    <p className="printer-help">Nama, alamat, dan nomor telepon diambil otomatis dari menu Pengaturan Aplikasi → Identitas Toko.</p>
     <label className="printer-field">Judul struk<input maxLength={40} value={receipt.title} onChange={e=>change('title',e.target.value)} placeholder="STRUK PEMBELIAN"/></label>
    </div>
    <div className="printer-section"><strong>Elemen yang dicetak</strong><div className="printer-check-grid">{toggles.map(t=><label className="printer-check" key={t.key}><input type="checkbox" checked={receipt[t.key]} onChange={e=>change(t.key,e.target.checked)}/><span>{t.label}</span></label>)}</div></div>
@@ -71,7 +71,9 @@ export function PrinterSettings({onClose,onSaved}:Props){
     <div className="printer-section-heading"><strong>Pratinjau format struk</strong><button type="button" className="secondary-action printer-scan" onClick={()=>setShowPreview(v=>!v)}>{showPreview?'Sembunyikan':'Lihat Pratinjau'}</button></div>
     <p className="printer-help">Tampilan contoh akan mengikuti ukuran kertas, identitas, elemen, dan format teks yang sedang kamu atur. Ini hanya pratinjau, tidak mencetak ke printer.</p>
     {showPreview&&<div className="receipt-preview-stage"><div className={'receipt-preview-paper receipt-preview-'+receipt.fontSize} style={{width:paperWidth===58?'220px':'300px',textAlign:receipt.alignment}}>
-      {receipt.storeName.trim()&&<strong className="receipt-preview-store">{receipt.storeName.trim()}</strong>}
+      {(storeName.trim()||receipt.storeName.trim())&&<strong className="receipt-preview-store">{storeName.trim()||receipt.storeName.trim()}</strong>}
+      {storeAddress.trim()&&<div className="receipt-preview-identity">{storeAddress.trim()}</div>}
+      {storePhone.trim()&&<div className="receipt-preview-identity">Telp: {storePhone.trim()}</div>}
       {receipt.title.trim()&&<strong className="receipt-preview-title">{receipt.title.trim()}</strong>}
       <div className="receipt-preview-rule"/>
       <div className="receipt-preview-left">
