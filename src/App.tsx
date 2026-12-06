@@ -17,7 +17,8 @@ type Product = {
   product_variants?: ProductVariant[]
 }
 type Category = { id: string; name: string }
-type Sale = { id: string; receipt_number: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
+type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
+type CompletedSale = { transaction_code: string; receipt_number: string; total: number; received: number; change: number; payment_method: string; items: CartLine[] }
 type CartLine = { product: Product; variant: ProductVariant | null; quantity: number }
 const cartLineKey = (line: CartLine) => line.product.id + ':' + (line.variant?.id || 'base')
 
@@ -49,6 +50,7 @@ export default function App() {
   const [payOpen, setPayOpen] = useState(false)
   const [payMethod, setPayMethod] = useState('cash')
   const [received, setReceived] = useState('')
+  const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null)
   const [busy, setBusy] = useState(false)
   const [showProductForm, setShowProductForm] = useState(false)
   const [productForm, setProductForm] = useState({ name:'', sku:'', barcode:'', category_id:'', cost_price:'0', selling_price:'', min_stock:'0', opening_stock:'0' })
@@ -72,7 +74,7 @@ export default function App() {
     const [p,c,s] = await Promise.all([
       supabase.from('products').select('id,name,sku,barcode,category_id,selling_price,cost_price,min_stock,is_active,categories(name),inventory(quantity_on_hand),product_variants(id,product_id,name,extra_price,description,is_active)').order('name'),
       supabase.from('categories').select('id,name').order('name'),
-      supabase.from('sales').select('id,receipt_number,status,total_amount,payment_method,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(100),
+      supabase.from('sales').select('id,receipt_number,transaction_code,status,total_amount,payment_method,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(100),
     ])
     if (p.error) setError(p.error.message)
     else setProducts((p.data || []) as unknown as Product[])
@@ -86,6 +88,7 @@ export default function App() {
   useEffect(() => {
     let alive = true
     async function init() {
+      if (window.location.pathname.startsWith(base + '/trx/')) { setAuthLoading(false); return }
       if (!supabase) { setError('Konfigurasi Supabase belum tersedia.'); setAuthLoading(false); return }
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { window.location.replace(base + '/login'); return }
@@ -162,15 +165,15 @@ export default function App() {
     }))
   }
 
-  async function checkout(event: FormEvent) {
-    event.preventDefault()
+  async function completePayment() {
     if (!supabase || !user || !cart.length) return
-    const amount = Number(received)
-    if (!Number.isFinite(amount) || amount < cartTotal || (payMethod !== 'cash' && amount !== cartTotal)) {
-      setNotice(payMethod === 'cash' ? 'Nominal diterima harus sama dengan atau lebih besar dari total.' : 'Untuk pembayaran non-tunai, nominal harus sama dengan total.')
+    const amount = payMethod === 'cash' ? Number(received) : cartTotal
+    if (!Number.isFinite(amount) || amount < cartTotal) {
+      setNotice('Nominal uang yang diterima belum mencukupi total pembayaran.')
       return
     }
     setBusy(true); setNotice('')
+    const purchasedItems = cart.map(item => ({...item}))
     try {
       const { data: sale, error: saleError } = await supabase.from('sales').insert({ cashier_id:user.id, status:'draft', subtotal:cartTotal, discount_amount:0, amount_received:0 }).select('id').single()
       if (saleError) throw saleError
@@ -191,8 +194,14 @@ export default function App() {
       }
       const { data: result, error: checkoutError } = await supabase.rpc('checkout_sale', { p_sale_id:sale.id, p_payment_method:payMethod, p_amount_received:amount })
       if (checkoutError) throw checkoutError
-      const receipt = Array.isArray(result) ? result[0]?.receipt_number : (result as any)?.receipt_number
-      setCart([]); setPayOpen(false); setReceived(''); setNotice('Transaksi berhasil. No. struk: ' + (receipt || 'tersimpan'))
+      const completed = Array.isArray(result) ? result[0] : result as any
+      if (!completed?.transaction_code) throw new Error('Pembayaran tercatat, tetapi ID transaksi tidak diterima. Hubungi administrator sebelum mengulang transaksi.')
+      setCompletedSale({
+        transaction_code:completed.transaction_code, receipt_number:completed.receipt_number,
+        total:Number(completed.total_amount), received:amount, change:Number(completed.change_due || 0),
+        payment_method:payMethod, items:purchasedItems,
+      })
+      setCart([]); setPayOpen(false); setReceived('')
       await loadData()
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'Checkout gagal. Silakan coba lagi.')
@@ -256,6 +265,9 @@ export default function App() {
     else { setCategoryName(''); setShowCategoryForm(false); setNotice('Kategori berhasil dibuat.'); await loadData() }
   }
 
+  const currentPath = window.location.pathname.replace(/\\/+$/, '')
+  if (currentPath.startsWith(base + '/trx/')) return <PublicTransactionPage code={decodeURIComponent(currentPath.slice((base + '/trx/').length))} />
+  if (currentPath === base + '/trx') return <TransactionHistoryPage />
   if (authLoading) return <div className="auth-shell"><div className="auth-card">Memuat sesi Retail POS…</div></div>
   if (!user) return <div className="auth-shell"><div className="auth-card"><h1>Akses belum tersedia</h1><p className="auth-intro">{error || 'Silakan masuk menggunakan akun aktif.'}</p><a className="auth-home" href={base+'/login'}>Ke halaman login</a></div></div>
 
@@ -350,7 +362,9 @@ export default function App() {
       </div>
     </section>
 
-    {payOpen&&<div className="modal-backdrop"><form className="modal-card" onSubmit={checkout}><div className="modal-heading"><div><h2>Pembayaran</h2><p>Total yang harus dibayar</p></div><button type="button" className="icon-button" onClick={()=>setPayOpen(false)}><X size={18}/></button></div><div className="payment-total">{money(cartTotal)}</div><label className="field-label">Metode pembayaran<select value={payMethod} onChange={e=>{setPayMethod(e.target.value);setReceived(e.target.value==='cash'?String(cartTotal):String(cartTotal))}}><option value="cash">Tunai</option><option value="debit">Kartu debit</option><option value="credit">Kartu kredit</option><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label><label className="field-label">{payMethod==='cash'?'Uang diterima':'Nominal pembayaran'}<input type="number" min={cartTotal} step="1" required value={received} onChange={e=>setReceived(e.target.value)}/></label>{payMethod==='cash'&&<div className="change-preview">Kembalian <strong>{money(Math.max(0,Number(received||0)-cartTotal))}</strong></div>}<button className="primary-action full-action" disabled={busy}>{busy?'Memproses transaksi…':'Konfirmasi pembayaran'}</button></form></div>}
+    {payOpen&&<div className="modal-backdrop"><form className="modal-card payment-modal" onSubmit={e=>{e.preventDefault();completePayment()}}><div className="modal-heading"><div><h2>{payMethod==='qris'?'Pembayaran QRIS':'Pembayaran tunai'}</h2><p>Total yang harus dibayar</p></div><button type="button" className="icon-button" onClick={()=>setPayOpen(false)}><X size={18}/></button></div><div className="payment-total">{money(cartTotal)}</div><label className="field-label">Metode pembayaran<select value={payMethod} onChange={e=>{setPayMethod(e.target.value);setReceived('')}}><option value="cash">Tunai</option><option value="qris">QRIS</option></select></label>{payMethod==='cash'?<><label className="field-label">Uang dari pelanggan<input type="number" min={cartTotal} step="1" required autoFocus value={received} onChange={e=>setReceived(e.target.value)} placeholder="Masukkan nominal uang"/></label><div className="change-preview"><span>Kembalian</span><strong>{money(Math.max(0,Number(received||0)-cartTotal))}</strong></div><button type="submit" className="primary-action full-action" disabled={busy||!received||Number(received)<cartTotal}>{busy?'Memproses…':'Diterima'}</button></>:<><div className="qris-instructions"><img src="https://raw.githubusercontent.com/mraffiramadhn/retail-pos/main/qris.png" alt="Kode QRIS pembayaran toko"/><strong>Scan QRIS untuk membayar</strong><span>Pastikan nominal pembayaran sesuai dengan total di atas. Setelah pembayaran diterima, tekan tombol di bawah.</span></div><button type="submit" className="primary-action full-action" disabled={busy}>{busy?'Memproses…':'Diterima'}</button></>}</form></div>}
+
+    {completedSale&&<div className="modal-backdrop success-backdrop"><section className="modal-card success-card"><div className="success-icon"><Check size={28}/></div><div className="success-heading"><span>PAYMENT CONFIRMED</span><h2>Transaction Successful</h2><p>Pembayaran berhasil diterima dan transaksi sudah tersimpan.</p></div><div className="success-code"><span>ID Transaksi</span><strong>{completedSale.transaction_code}</strong><a href={base+'/trx/'+completedSale.transaction_code}>Lihat detail transaksi ↗</a></div><div className="success-items">{completedSale.items.map((item,i)=><div className="success-item" key={i}><span>{item.product.name}{item.variant?' · '+item.variant.name:''} × {item.quantity}</span><strong>{money((Number(item.product.selling_price)+Number(item.variant?.extra_price||0))*item.quantity)}</strong></div>)}</div><div className="success-totals"><div><span>Total belanja</span><strong>{money(completedSale.total)}</strong></div><div><span>Metode pembayaran</span><strong>{completedSale.payment_method==='qris'?'QRIS':'Tunai'}</strong></div><div><span>Nominal pembayaran</span><strong>{money(completedSale.received)}</strong></div>{completedSale.payment_method==='cash'&&<div><span>Kembalian</span><strong>{money(completedSale.change)}</strong></div>}</div><div className="success-actions"><button className="secondary-action" onClick={()=>{setCompletedSale(null);setPage('kasir')}}>Transaksi Baru</button><a className="primary-action" href={base+'/trx/'+completedSale.transaction_code}>Cek Detail Pesanan</a></div></section></div>}
 
     {showProductForm&&<div className="modal-backdrop"><form className="modal-card modal-large" onSubmit={createProduct}><div className="modal-heading"><div><h2>Tambah produk</h2><p>Produk baru akan otomatis dibuatkan catatan stok.</p></div><button type="button" className="icon-button" onClick={()=>setShowProductForm(false)}><X size={18}/></button></div><div className="form-grid"><label className="field-label">Nama produk<input required value={productForm.name} onChange={e=>setProductForm({...productForm,name:e.target.value})}/></label><label className="field-label">SKU (opsional)<input value={productForm.sku} onChange={e=>setProductForm({...productForm,sku:e.target.value})}/></label><label className="field-label">Input manual / Barcode (opsional)<input value={productForm.barcode} onChange={e=>setProductForm({...productForm,barcode:e.target.value})}/></label><label className="field-label">Kategori<select value={productForm.category_id} onChange={e=>setProductForm({...productForm,category_id:e.target.value})}><option value="">Tanpa kategori</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="field-label">Harga modal<input type="number" min="0" required value={productForm.cost_price} onChange={e=>setProductForm({...productForm,cost_price:e.target.value})}/></label><label className="field-label">Harga jual<input type="number" min="0" required value={productForm.selling_price} onChange={e=>setProductForm({...productForm,selling_price:e.target.value})}/></label><label className="field-label">Stok minimum<input type="number" min="0" required value={productForm.min_stock} onChange={e=>setProductForm({...productForm,min_stock:e.target.value})}/></label><label className="field-label">Stok awal<input type="number" min="0" required value={productForm.opening_stock} onChange={e=>setProductForm({...productForm,opening_stock:e.target.value})}/></label></div><div className="field-label"><span>Apakah produk memiliki variasi atau topping?</span><div className="variant-toggle"><button type="button" className={!hasVariants?'selected':''} onClick={()=>setHasVariants(false)}>Tidak</button><button type="button" className={hasVariants?'selected':''} onClick={()=>setHasVariants(true)}>Ya, ada</button></div></div>{hasVariants&&<div className="variant-editor"><div className="variant-editor-heading"><strong>Variasi / topping</strong><small>Tambahkan nama, harga tambahan, dan keterangan.</small></div>{variantDrafts.map((v,i)=><div className="variant-draft" key={i}><label className="field-label">Nama variasi / topping<input required value={v.name} onChange={e=>setVariantDrafts(rows=>rows.map((r,j)=>j===i?{...r,name:e.target.value}:r))} placeholder="Contoh: Keju ekstra"/></label><label className="field-label">Tambahan harga<input type="number" min="0" required value={v.extra_price} onChange={e=>setVariantDrafts(rows=>rows.map((r,j)=>j===i?{...r,extra_price:e.target.value}:r))}/></label><label className="field-label variant-description">Keterangan<input value={v.description} onChange={e=>setVariantDrafts(rows=>rows.map((r,j)=>j===i?{...r,description:e.target.value}:r))} placeholder="Contoh: Tambahan keju cheddar"/></label>{variantDrafts.length>1&&<button type="button" className="text-action" onClick={()=>setVariantDrafts(rows=>rows.filter((_,j)=>j!==i))}>Hapus variasi</button>}</div>)}<button type="button" className="secondary-action" onClick={()=>setVariantDrafts(rows=>[...rows,{name:'',extra_price:'0',description:''}])}><Plus size={14}/> Tambah variasi</button></div>}<button className="primary-action full-action" disabled={busy}>{busy?'Menyimpan…':'Simpan produk'}</button></form></div>}
 
@@ -365,4 +379,21 @@ export default function App() {
 function SalesTable({rows}:{rows:Sale[]}) {
   if (!rows.length) return <p className="muted-text table-empty">Belum ada transaksi tersimpan.</p>
   return <div className="table-wrap"><table className="data-table"><thead><tr><th>No. struk</th><th>Waktu</th><th>Kasir</th><th>Metode</th><th>Total</th><th>Status</th></tr></thead><tbody>{rows.map(s=><tr key={s.id}><td><strong>{s.receipt_number||'Draft'}</strong></td><td>{new Date(s.created_at).toLocaleString('id-ID')}</td><td>{s.profiles?.full_name||'—'}</td><td>{s.payment_method||'—'}</td><td><strong>{money(Number(s.total_amount||0))}</strong></td><td><span className={'status-pill '+(s.status==='completed'?'status-good':'')}>{s.status==='completed'?'Selesai':s.status}</span></td></tr>)}</tbody></table></div>
+}
+
+
+
+function PublicTransactionPage({code}:{code:string}) {
+  const [data,setData]=useState<any>(null)
+  const [loading,setLoading]=useState(true)
+  useEffect(()=>{let alive=true; (async()=>{if(!supabase){setLoading(false);return} const {data,error}=await supabase.rpc('get_public_transaction',{p_code:code}); if(alive){setData(error?null:data);setLoading(false)}})();return()=>{alive=false}},[code])
+  return <main className="transaction-page"><div className="transaction-container"><div className="transaction-brand"><div className="transaction-brand-mark">R</div><div><strong>RamaSpace Retail</strong><span>DETAIL PESANAN</span></div></div>{loading?<section className="transaction-panel">Memuat detail transaksi…</section>:!data?<section className="transaction-panel"><h1>Transaksi tidak ditemukan</h1><p className="transaction-muted">ID transaksi tidak valid atau data transaksi belum tersedia.</p><a className="transaction-button" href={base+'/trx'}>Kembali ke riwayat transaksi</a></section>:<><section className="transaction-panel"><h1>Transaction Successful</h1><p className="transaction-muted">Transaksi telah berhasil diselesaikan.</p><div className="transaction-id">{data.transaction_code}</div><p className="transaction-muted">{new Date(data.created_at).toLocaleString('id-ID')}</p></section><section className="transaction-panel"><h2>Ringkasan pembelian</h2><div className="transaction-list">{(data.items||[]).map((item:any,i:number)=><div className="transaction-row" key={i}><span>{item.product_name}{item.variant_name?' · '+item.variant_name:''}<small>{item.quantity} × {money(Number(item.unit_price))}{item.variant_description?' · '+item.variant_description:''}</small></span><strong>{money(Number(item.line_total||0))}</strong></div>)}</div><div className="transaction-row"><span>Total belanja</span><strong>{money(Number(data.total_amount||0))}</strong></div><div className="transaction-row"><span>Metode pembayaran</span><strong>{data.payment_method==='qris'?'QRIS':data.payment_method==='cash'?'Tunai':data.payment_method}</strong></div><div className="transaction-row"><span>Nominal pembayaran</span><strong>{money(Number(data.amount_received||0))}</strong></div>{data.payment_method==='cash'&&<div className="transaction-row"><span>Kembalian</span><strong>{money(Number(data.change_due||0))}</strong></div>}</section><a className="transaction-button" href={base+'/trx'}>Riwayat transaksi</a></>}</div></main>
+}
+
+function TransactionHistoryPage() {
+  const [rows,setRows]=useState<any[]>([])
+  const [loading,setLoading]=useState(true)
+  const [authorized,setAuthorized]=useState(false)
+  useEffect(()=>{let alive=true;(async()=>{if(!supabase){setLoading(false);return}const {data:{session}}=await supabase.auth.getSession();if(!session){window.location.replace(base+'/login');return}const {data:profile}=await supabase.from('profiles').select('is_active').eq('id',session.user.id).single();if(!profile?.is_active){window.location.replace(base+'/login');return}const {data}=await supabase.from('sales').select('id,transaction_code,receipt_number,status,total_amount,payment_method,created_at').eq('status','completed').not('transaction_code','is',null).order('created_at',{ascending:false}).limit(500);if(alive){setRows(data||[]);setAuthorized(true);setLoading(false)}})();return()=>{alive=false}},[])
+  return <main className="transaction-page"><div className="transaction-container"><div className="transaction-brand"><div className="transaction-brand-mark">R</div><div><strong>RamaSpace Retail</strong><span>RIWAYAT TRANSAKSI</span></div></div><section className="transaction-panel"><h1>Riwayat Pesanan</h1><p className="transaction-muted">Daftar transaksi berhasil. Halaman ini hanya dapat diakses oleh staf yang sudah masuk.</p>{loading?<p className="transaction-muted">Memuat riwayat…</p>:!authorized?null:rows.length===0?<p className="transaction-muted">Belum ada transaksi berhasil.</p>:<div className="transaction-list">{rows.map(row=><div className="transaction-row" key={row.id}><span><strong>{row.transaction_code}</strong><small>{new Date(row.created_at).toLocaleString('id-ID')} · {row.payment_method==='qris'?'QRIS':row.payment_method==='cash'?'Tunai':row.payment_method}</small></span><span><strong>{money(Number(row.total_amount||0))}</strong><small><a className="transaction-table-link" href={base+'/trx/'+row.transaction_code}>Lihat detail →</a></small></span></div>)}</div>}</section><a className="transaction-button" href={base}>Kembali ke kasir</a></div></main>
 }
