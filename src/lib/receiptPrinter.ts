@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { BluetoothClassic } from '@nossdev/bluetooth-classic'
+import { BluetoothClassic } from '@nosslabs/bluetooth-classic'
 
 export type PrinterConfig = { name: string; address: string; paperWidth: 58 | 80 }
 export type SaleReceipt = {
