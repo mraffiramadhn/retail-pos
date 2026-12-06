@@ -177,7 +177,7 @@ export default function App() {
           sku_snapshot:x.product.sku || '', quantity:x.quantity, unit_price:unitPrice,
           variant_id:x.variant?.id || null, variant_name_snapshot:x.variant?.name || null,
           variant_description_snapshot:x.variant?.description || null, variant_extra_price:Number(x.variant?.extra_price || 0),
-          discount_amount:0, line_total:unitPrice*x.quantity,
+          discount_amount:0,
         }
       })
       const { error: itemError } = await supabase.from('sale_items').insert(items)
