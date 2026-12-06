@@ -93,7 +93,7 @@ export function PrinterSettings({onClose,onSaved}:Props){
       {receipt.footer.trim()&&<div className="receipt-preview-footer">{receipt.footer.split('\\n').filter(row=>row.trim()).map((row,i)=><div key={i}>{row.trim()}</div>)}</div>}
     </div></div>}
    </div>
-   {message&&<div className="printer-message" role="status">{message}</div>
+   {message&&<div className="printer-message" role="status">{message}</div>}
    <div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button><button className="primary-action" disabled={!selected||selected.state!=='bonded'||busy} onClick={saveAndTest}>{busy?<LoaderCircle className="spin" size={15}/>:<Printer size={15}/>} Tes Cetak & Simpan</button></div>
   </>}
   {!nativeAndroid&&<div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button></div>}
