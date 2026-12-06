@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core'
 import { BluetoothClassic } from '@nosslabs/bluetooth-classic'
 
-export type ReceiptFormat={storeName:string;title:string;footer:string;showTransactionCode:boolean;showReceiptNumber:boolean;showDateTime:boolean;showCashier:boolean;showItems:boolean;showPaymentMethod:boolean;showPaid:boolean;showChange:boolean;fontSize:'small'|'normal'|'large';alignment:'left'|'center'}
-export const defaultReceiptFormat:ReceiptFormat={storeName:'RamaSpace Retail',title:'STRUK PEMBELIAN',footer:'Terima kasih telah berbelanja!\nSimpan struk ini.',showTransactionCode:true,showReceiptNumber:true,showDateTime:true,showCashier:true,showItems:true,showPaymentMethod:true,showPaid:true,showChange:true,fontSize:'normal',alignment:'center'}
+export type ReceiptFormat={storeName:string;storeAddress:string;storePhone:string;title:string;showTransactionCode:boolean;showReceiptNumber:boolean;showDateTime:boolean;showCashier:boolean;showItems:boolean;showPaymentMethod:boolean;showPaid:boolean;showChange:boolean;fontSize:'small'|'normal'|'large';alignment:'left'|'center'}
+export const defaultReceiptFormat:ReceiptFormat={storeName:'RamaSpace Retail',storeAddress:'',storePhone:'',title:'STRUK PEMBELIAN',footer:'Terima kasih telah berbelanja!\nSimpan struk ini.',showTransactionCode:true,showReceiptNumber:true,showDateTime:true,showCashier:true,showItems:true,showPaymentMethod:true,showPaid:true,showChange:true,fontSize:'normal',alignment:'center'}
 export type PrinterConfig={name:string;address:string;paperWidth:58|80;receipt:ReceiptFormat}
 export type SaleReceipt = {
   transaction_code: string; receipt_number: string; completed_at: string; total: number
@@ -34,6 +34,8 @@ function buildSaleBytes(sale:SaleReceipt,cashier:string,config:PrinterConfig){
  const width=config.paperWidth===58?32:48,f={...defaultReceiptFormat,...(config.receipt||{})}
  const out:number[]=[...command(0x1b,0x40),...command(0x1b,0x74,0),...command(0x1d,0x21,f.fontSize==='large'?0x11:f.fontSize==='small'?0:0),...command(0x1b,0x61,f.alignment==='center'?1:0)]
  if(f.storeName.trim())out.push(...command(0x1b,0x45,1),...ascii(f.storeName.trim()+'\n'),...command(0x1b,0x45,0))
+ if(f.storeAddress.trim())out.push(...ascii(f.storeAddress.trim()+'\n'))
+ if(f.storePhone.trim())out.push(...ascii('Telp: '+f.storePhone.trim()+'\n'))
  if(f.title.trim())out.push(...ascii(f.title.trim()+'\n'))
  out.push(...ascii('='.repeat(width)+'\n'),...command(0x1b,0x61,0))
  if(f.showTransactionCode)out.push(...ascii('ID: '+sale.transaction_code+'\n'))
@@ -70,6 +72,6 @@ export async function printSaleReceipt(sale: SaleReceipt, cashier: string, confi
 
 export async function printTestReceipt(config:PrinterConfig){
  const width=config.paperWidth===58?32:48,f={...defaultReceiptFormat,...(config.receipt||{})}
- const bytes=[...command(0x1b,0x40),...command(0x1d,0x21,f.fontSize==='large'?0x11:f.fontSize==='small'?0:0),...command(0x1b,0x61,f.alignment==='center'?1:0),...command(0x1b,0x45,1),...ascii((f.storeName.trim()||'RamaSpace Retail')+'\n'),...command(0x1b,0x45,0),...ascii((f.title.trim()||'TES KONEKSI PRINTER')+'\n'),...command(0x1b,0x61,0),...ascii('-'.repeat(width)+'\n'),...ascii('Bluetooth Classic / ESC-POS\n'),...ascii('Kertas '+config.paperWidth+' mm\n'),...command(0x1b,0x61,1),...ascii('Printer siap digunakan.\n\n\n'),...command(0x1d,0x56,0)]
+ const bytes=[...command(0x1b,0x40),...command(0x1d,0x21,f.fontSize==='large'?0x11:f.fontSize==='small'?0:0),...command(0x1b,0x61,f.alignment==='center'?1:0),...command(0x1b,0x45,1),...ascii((f.storeName.trim()||'RamaSpace Retail')+'\n'),...command(0x1b,0x45,0),...(f.storeAddress.trim()?ascii(f.storeAddress.trim()+'\n'):[]),...(f.storePhone.trim()?ascii('Telp: '+f.storePhone.trim()+'\n'):[]),...ascii((f.title.trim()||'TES KONEKSI PRINTER')+'\n'),...command(0x1b,0x61,0),...ascii('-'.repeat(width)+'\n'),...ascii('Bluetooth Classic / ESC-POS\n'),...ascii('Kertas '+config.paperWidth+' mm\n'),...command(0x1b,0x61,1),...ascii('Printer siap digunakan.\n\n\n'),...command(0x1d,0x56,0)]
  await sendBytes(config,bytes)
 }
