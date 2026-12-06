@@ -961,3 +961,13 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
   opacity: 1 !important;
   font-weight: 700 !important;
 }
+
+
+/* Receipt customization controls */
+.printer-field{display:grid;gap:6px;margin-top:12px;font-size:11px;color:var(--muted,#B5BEC4)}
+.printer-field input,.printer-field select,.printer-field textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line,#52616a);border-radius:8px;background:#263746;color:#EFE8DD;font:inherit;font-size:12px;outline:none}
+.printer-field textarea{resize:vertical;line-height:1.5}
+.printer-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.printer-check{display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:inherit}
+.printer-check input{accent-color:#76ABAE;width:16px;height:16px;flex:0 0 auto}
+@media(max-width:420px){.printer-check-grid{grid-template-columns:1fr}}
