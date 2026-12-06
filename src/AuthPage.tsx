@@ -97,7 +97,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         if (data.session) { window.location.assign(`${POS_BASE_PATH}/`); return }
         setMessage('Pendaftaran berhasil dimulai. Periksa email untuk verifikasi sebelum masuk.')
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password, captchaToken })
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } })
         if (signInError) throw signInError
         window.location.assign(`${POS_BASE_PATH}/`)
         return
