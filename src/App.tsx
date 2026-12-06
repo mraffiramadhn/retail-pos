@@ -3,6 +3,7 @@ const qrisPath = (() => { let d = ''; for (let y = 0; y < 73; y++) { let x = 0; 
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
+import { Browser } from '@capacitor/browser'
 import type { FormEvent } from 'react'
 import {
   Archive, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList,
@@ -537,7 +538,7 @@ export default function App() {
         {notice && <div className="app-notice"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
         {availableUpdate && <div className="app-update-banner">
           <div className="app-update-copy"><strong>Update tersedia: {availableUpdate.tag}</strong><span>Versi saat ini v{APP_VERSION}. Versi baru siap dipasang melalui GitHub Releases.</span></div>
-          <a className="app-update-button" href={availableUpdate.apkUrl} target="_blank" rel="noreferrer">Unduh update <FileDown size={15}/></a>
+          <button className="app-update-button" type="button" onClick={async()=>{if(Capacitor.isNativePlatform()){await Browser.open({url:availableUpdate.apkUrl})}else{window.open(availableUpdate.apkUrl,"_blank","noopener,noreferrer")}}}>Unduh update <FileDown size={15}/></button>
         </div>}
         {loading && <div className="loading-line">Memuat data dari Supabase…</div>}
 
