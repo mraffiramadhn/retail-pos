@@ -39,6 +39,19 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - name: Generate Android project
         run: npx cap add android
+      - name: Install native Downloads saver
+        run: |
+          mkdir -p android/app/src/main/java/id/ramaspace/retailpos
+          cp scripts/DownloadSaverPlugin.kt android/app/src/main/java/id/ramaspace/retailpos/DownloadSaverPlugin.kt
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/java/id/ramaspace/retailpos/MainActivity.java")
+          source = path.read_text()
+          if "DownloadSaverPlugin" not in source:
+              source = source.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;")
+              source = source.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(DownloadSaverPlugin.class);\n        super.onCreate(savedInstanceState);\n    }")
+              path.write_text(source)
+          PY
       - name: Declare Bluetooth permissions
         run: |
           python3 - <<'PY'
