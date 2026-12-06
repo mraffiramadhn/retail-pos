@@ -309,22 +309,43 @@ export default function App() {
 
   useEffect(() => {
     let alive = true
+    let redirecting = false
+    const withTimeout = <T,>(promise: Promise<T>, label: string) => Promise.race([
+      promise,
+      new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error(label + ' timed out. Periksa koneksi internet lalu coba muat ulang.')), 15000)),
+    ])
     async function init() {
-      if (window.location.pathname.startsWith(base + '/trx/')) { setAuthLoading(false); return }
-      if (!supabase) { setError('Konfigurasi Supabase belum tersedia.'); setAuthLoading(false); return }
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) { window.location.replace(base + '/login'); return }
-      const { data, error: profileError } = await supabase.from('profiles').select('id,full_name,role,is_active').eq('id',session.user.id).single()
-      if (!alive) return
-      if (profileError || !data || !data.is_active) {
-        await supabase.auth.signOut()
-        setError('Akun belum aktif atau profil belum tersedia. Pastikan email sudah diverifikasi.')
-        setAuthLoading(false)
-        return
+      try {
+        if (window.location.pathname.startsWith(base + '/trx/')) return
+        if (!supabase) {
+          setError('Konfigurasi Supabase belum tersedia.')
+          return
+        }
+        const { data: { session } } = await withTimeout(supabase.auth.getSession(), 'Koneksi sesi')
+        if (!alive) return
+        if (!session) {
+          redirecting = true
+          window.location.replace(base + '/login')
+          return
+        }
+        const { data, error: profileError } = await withTimeout(
+          supabase.from('profiles').select('id,full_name,role,is_active').eq('id',session.user.id).single(),
+          'Pemeriksaan profil',
+        )
+        if (!alive) return
+        if (profileError || !data || !data.is_active) {
+          void supabase.auth.signOut()
+          setError('Akun belum aktif atau profil belum tersedia. Pastikan email sudah diverifikasi.')
+          return
+        }
+        setUser(data as Profile)
+      } catch (error) {
+        if (alive) setError(error instanceof Error ? error.message : 'Gagal menghubungkan sesi. Muat ulang halaman.')
+      } finally {
+        if (alive && !redirecting) setAuthLoading(false)
       }
-      setUser(data as Profile); setAuthLoading(false)
     }
-    init()
+    void init()
     const { data: listener } = supabase?.auth.onAuthStateChange((_event, session) => {
       if (!session && !window.location.pathname.startsWith(base + '/trx/')) window.location.replace(base + '/login')
     }) || { data: { subscription: { unsubscribe(){} } } }
