@@ -1288,3 +1288,12 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 :root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child svg {
   flex:0 0 auto;
 }
+
+/* Keep checkout amount and chevron the same dark ink as the button label on teal. */
+:root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child,
+:root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child svg {
+  color:var(--ui-accent-text) !important;
+}
+:root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child svg {
+  stroke:currentColor !important;
+}
