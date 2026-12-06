@@ -42,7 +42,7 @@ jobs:
       - name: Install native Downloads saver
         run: |
           mkdir -p android/app/src/main/java/id/ramaspace/retailpos
-          cp scripts/DownloadSaverPlugin.kt android/app/src/main/java/id/ramaspace/retailpos/DownloadSaverPlugin.kt
+          cp scripts/DownloadSaverPlugin.java android/app/src/main/java/id/ramaspace/retailpos/DownloadSaverPlugin.java
           python3 - <<'PY'
           from pathlib import Path
           path = Path("android/app/src/main/java/id/ramaspace/retailpos/MainActivity.java")
