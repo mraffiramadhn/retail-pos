@@ -104,7 +104,7 @@ export default function App() {
     }
     init()
     const { data: listener } = supabase?.auth.onAuthStateChange((_event, session) => {
-      if (!session) window.location.replace(base + '/login')
+      if (!session && !window.location.pathname.startsWith(base + '/trx/')) window.location.replace(base + '/login')
     }) || { data: { subscription: { unsubscribe(){} } } }
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
@@ -350,7 +350,7 @@ export default function App() {
                 )
               })}
             </div>
-            <div className="cart-summary"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><div><span>Diskon</span><strong>{money(0)}</strong></div><div className="grand-total"><span>Total pembayaran</span><strong>{money(cartTotal)}</strong></div><button className="checkout-button" disabled={!cart.length} onClick={()=>{setPayOpen(true);setReceived(String(cartTotal))}}>Proses Pembayaran <span>{money(cartTotal)} <ChevronDown size={15}/></span></button><p className="checkout-hint"><Check size={13}/> Stok tidak dapat menjadi negatif</p></div>
+            <div className="cart-summary"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><div><span>Diskon</span><strong>{money(0)}</strong></div><div className="grand-total"><span>Total pembayaran</span><strong>{money(cartTotal)}</strong></div><button className="checkout-button" disabled={!cart.length} onClick={()=>{setPayMethod('cash');setPayOpen(true);setReceived('')}}>Proses Pembayaran <span>{money(cartTotal)} <ChevronDown size={15}/></span></button><p className="checkout-hint"><Check size={13}/> Stok tidak dapat menjadi negatif</p></div>
           </aside>
         </div>}
 
