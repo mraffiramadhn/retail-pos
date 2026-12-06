@@ -565,7 +565,7 @@ export default function App() {
           </section>
           <aside className="cart-panel"><div className="cart-header"><div><h2>Keranjang</h2><p>{cartCount} item dipilih</p></div><button className="clear-button" onClick={()=>setCart([])} disabled={!cart.length}><Trash2 size={15}/>Kosongkan</button></div>
             <div className="customer-select"><div className="customer-avatar">{user.full_name.slice(0,1).toUpperCase()}</div><div><strong>{user.full_name}</strong><span>Kasir transaksi</span></div></div>
-            <label className="field-label customer-name-field">Nama pelanggan <span className="optional-label">Opsional</span><input type="text" maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} placeholder="Masukkan nama pelanggan (jika ada)" autoComplete="off"/></label>
+            <div className="customer-name-card"><label className="customer-name-label" htmlFor="customer-name-input">Nama Pelanggan <span>Opsional</span></label><input id="customer-name-input" type="text" maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} placeholder="Masukkan nama pelanggan (jika ada)" autoComplete="off"/></div>
             <div className="cart-lines">
               {cart.length === 0 ? (
                 <div className="empty-cart">
