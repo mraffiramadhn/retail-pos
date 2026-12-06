@@ -4,6 +4,9 @@ import { supabase } from './lib/supabase'
 
 type AuthMode = 'login' | 'register'
 
+const POS_BASE_PATH = '/pos'
+const PRODUCTION_ORIGIN = 'https://murrdhn.web.id'
+
 export default function AuthPage({ mode }: { mode: AuthMode }) {
   const isRegister = mode === 'register'
   const [fullName, setFullName] = useState('')
@@ -27,15 +30,18 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/login` },
+          options: {
+            data: { full_name: fullName.trim() },
+            emailRedirectTo: `${PRODUCTION_ORIGIN}${POS_BASE_PATH}/login`,
+          },
         })
         if (signUpError) throw signUpError
-        if (data.session) { window.location.assign('/'); return }
+        if (data.session) { window.location.assign(`${POS_BASE_PATH}/`); return }
         setMessage('Pendaftaran berhasil dimulai. Periksa email untuk verifikasi sebelum masuk.')
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
         if (signInError) throw signInError
-        window.location.assign('/')
+        window.location.assign(`${POS_BASE_PATH}/`)
         return
       }
     } catch (caught) {
@@ -48,7 +54,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <a className="auth-brand" href="/">
+        <a className="auth-brand" href={`${POS_BASE_PATH}/`}>
           <span className="brand-mark">R</span>
           <span><strong>RamaSpace</strong><small>RETAIL SYSTEM</small></span>
         </a>
@@ -63,8 +69,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         </form>
         {error && <div className="auth-alert error" role="alert">{error}</div>}
         {message && <div className="auth-alert success" role="status">{message}</div>}
-        <p className="auth-switch">{isRegister ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href={isRegister ? '/login' : '/register'}>{isRegister ? 'Masuk' : 'Daftar sekarang'}</a></p>
-        <a className="auth-home" href="/">← Kembali ke halaman POS</a>
+        <p className="auth-switch">{isRegister ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href={isRegister ? `${POS_BASE_PATH}/login` : `${POS_BASE_PATH}/register`}>{isRegister ? 'Masuk' : 'Daftar sekarang'}</a></p>
+        <a className="auth-home" href={`${POS_BASE_PATH}/`}>← Kembali ke halaman POS</a>
         <p className="auth-footnote">Akun baru mendapat peran sesuai kebijakan akses toko.</p>
       </section>
     </main>
