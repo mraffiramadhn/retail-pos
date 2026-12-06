@@ -18,7 +18,7 @@ export function PrinterSettings({onClose,onSaved}:Props){
  const [selected,setSelected]=useState<BluetoothDevice|null>(null)
  const [paperWidth,setPaperWidth]=useState<58|80>(saved?.paperWidth||58)
  const [receipt,setReceipt]=useState<ReceiptFormat>({...defaultReceiptFormat,...saved?.receipt})
- const [scanning,setScanning]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
+ const [scanning,setScanning]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[showPreview,setShowPreview]=useState(false)
  function change<K extends keyof ReceiptFormat>(key:K,value:ReceiptFormat[K]){setReceipt(v=>({...v,[key]:value}))}
  async function scanDevices(){
   if(!nativeAndroid)return
@@ -67,7 +67,33 @@ export function PrinterSettings({onClose,onSaved}:Props){
     <label className="printer-field">Pesan penutup<textarea rows={3} maxLength={180} value={receipt.footer} onChange={e=>change('footer',e.target.value)} placeholder="Terima kasih telah berbelanja!"/></label>
     <p className="printer-help">Gunakan baris baru untuk memisahkan pesan penutup.</p>
    </div>
-   {message&&<div className="printer-message" role="status">{message}</div>}
+   <div className="printer-section">
+    <div className="printer-section-heading"><strong>Pratinjau format struk</strong><button type="button" className="secondary-action printer-scan" onClick={()=>setShowPreview(v=>!v)}>{showPreview?'Sembunyikan':'Lihat Pratinjau'}</button></div>
+    <p className="printer-help">Tampilan contoh akan mengikuti ukuran kertas, identitas, elemen, dan format teks yang sedang kamu atur. Ini hanya pratinjau, tidak mencetak ke printer.</p>
+    {showPreview&&<div className="receipt-preview-stage"><div className={'receipt-preview-paper receipt-preview-'+receipt.fontSize} style={{width:paperWidth===58?'220px':'300px',textAlign:receipt.alignment}}>
+      {receipt.storeName.trim()&&<strong className="receipt-preview-store">{receipt.storeName.trim()}</strong>}
+      {receipt.title.trim()&&<strong className="receipt-preview-title">{receipt.title.trim()}</strong>}
+      <div className="receipt-preview-rule"/>
+      <div className="receipt-preview-left">
+       {receipt.showTransactionCode&&<div className="receipt-preview-pair"><span>ID:</span><b>TRX-061226-001</b></div>}
+       {receipt.showReceiptNumber&&<div className="receipt-preview-pair"><span>No:</span><b>001/12/26</b></div>}
+       {receipt.showDateTime&&<div className="receipt-preview-pair"><span>Waktu:</span><b>06/12/2026 10.30</b></div>}
+       {receipt.showCashier&&<div className="receipt-preview-pair"><span>Kasir:</span><b>Kasir Contoh</b></div>}
+      </div>
+      <div className="receipt-preview-rule"/>
+      {receipt.showItems&&<div className="receipt-preview-left receipt-preview-items">
+       <div><b>Kopi Susu Gula Aren</b><div className="receipt-preview-pair"><span>2 x Rp15.000</span><b>Rp30.000</b></div></div>
+       <div><b>Roti Cokelat</b><div className="receipt-preview-pair"><span>1 x Rp12.000</span><b>Rp12.000</b></div></div>
+      </div>}
+      {receipt.showItems&&<div className="receipt-preview-rule"/>}
+      <div className="receipt-preview-pair receipt-preview-total"><b>TOTAL</b><b>Rp42.000</b></div>
+      {receipt.showPaymentMethod&&<div className="receipt-preview-pair"><span>Metode</span><b>Tunai</b></div>}
+      {receipt.showPaid&&<div className="receipt-preview-pair"><span>Dibayar</span><b>Rp50.000</b></div>}
+      {receipt.showChange&&<div className="receipt-preview-pair"><span>Kembalian</span><b>Rp8.000</b></div>}
+      {receipt.footer.trim()&&<div className="receipt-preview-footer">{receipt.footer.split('\\n').filter(row=>row.trim()).map((row,i)=><div key={i}>{row.trim()}</div>)}</div>}
+    </div></div>}
+   </div>
+   {message&&<div className="printer-message" role="status">{message}</div>
    <div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button><button className="primary-action" disabled={!selected||selected.state!=='bonded'||busy} onClick={saveAndTest}>{busy?<LoaderCircle className="spin" size={15}/>:<Printer size={15}/>} Tes Cetak & Simpan</button></div>
   </>}
   {!nativeAndroid&&<div className="printer-actions"><button className="secondary-action" onClick={onClose}>Tutup</button></div>}
