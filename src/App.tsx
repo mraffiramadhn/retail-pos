@@ -10,7 +10,7 @@ import {
   ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer, Settings, Store, FileDown, Save,
 } from 'lucide-react'
 import { jsPDF } from 'jspdf'
-import { FileSharer } from '@capgo/capacitor-file-sharer'
+import { registerPlugin } from '@capacitor/core'
 import { supabase } from './lib/supabase'
 import { PrinterSettings } from './components/PrinterSettings'
 import { getSavedPrinter, printSaleReceipt, type PrinterConfig } from './lib/receiptPrinter'
@@ -27,6 +27,8 @@ type Product = {
 type Category = { id: string; name: string }
 type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
 type DailyProductSale = { name: string; variant: string; quantity: number; unitPrice: number; subtotal: number }
+type DownloadSaverPlugin = { saveFile(options:{filename:string;base64Data:string}):Promise<{uri:string}> }
+const DownloadSaver = registerPlugin<DownloadSaverPlugin>('DownloadSaver')
 type CompletedSale = { transaction_code: string; receipt_number: string; completed_at: string; total: number; received: number; change: number; payment_method: string; items: CartLine[] }
 type CartLine = { product: Product; variant: ProductVariant | null; quantity: number }
 const cartLineKey = (line: CartLine) => line.product.id + ':' + (line.variant?.id || 'base')
@@ -98,14 +100,14 @@ export default function App() {
 
   async function savePdfToDownloads(doc: jsPDF, filename: string) {
     const dataUrl = String(doc.output('datauristring'))
-    if (!dataUrl.startsWith('data:application/pdf;base64,')) throw new Error('PDF tidak dapat dikonversi untuk disimpan.')
-    await FileSharer.save({
-      filename,
-      contentType:'application/pdf',
-      base64Data:dataUrl,
-      android:{saveDirectory:'downloads'},
-    })
-    return Capacitor.isNativePlatform() ? 'PDF berhasil disimpan ke folder Download/' + filename : 'PDF berhasil diunduh melalui browser.'
+    const base64Data = dataUrl.split(',')[1]
+    if (!base64Data) throw new Error('PDF tidak dapat dikonversi untuk disimpan.')
+    if (Capacitor.isNativePlatform()) {
+      await DownloadSaver.saveFile({filename,base64Data})
+      return 'PDF berhasil disimpan ke folder Download/' + filename
+    }
+    doc.save(filename)
+    return 'PDF berhasil diunduh melalui browser.'
   }
 
   async function exportReportPdf() {
