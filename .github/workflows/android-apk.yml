@@ -72,6 +72,33 @@ jobs:
           PY
       - name: Sync native plugins
         run: npx cap sync android
+      - name: Fix Bluetooth plugin location permission declaration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          manifests = list(Path("node_modules/@nosslabs/bluetooth-classic").rglob("AndroidManifest.xml"))
+          if not manifests:
+              raise SystemExit("Bluetooth plugin AndroidManifest.xml not found")
+          patched = 0
+          for manifest in manifests:
+              ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+              tree = ET.parse(manifest)
+              root = tree.getroot()
+              changed = False
+              for permission in root.findall("uses-permission"):
+                  if permission.get(android + "name") == "android.permission.ACCESS_FINE_LOCATION":
+                      if permission.attrib.pop(android + "maxSdkVersion", None) is not None:
+                          changed = True
+              if changed:
+                  tree.write(manifest, encoding="utf-8", xml_declaration=True)
+                  patched += 1
+          if patched == 0:
+              raise SystemExit("Expected ACCESS_FINE_LOCATION maxSdkVersion declaration was not found in Bluetooth plugin manifest")
+          print(f"Patched {patched} Bluetooth plugin manifest(s)")
+          PY
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
