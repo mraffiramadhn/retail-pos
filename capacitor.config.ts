@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'id.ramaspace.retailpos',
-  appName: 'RamaSpace Retail POS',
+  appName: 'Retail-Post',
   webDir: 'dist',
 }
 

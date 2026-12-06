@@ -39,6 +39,20 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - name: Generate Android project
         run: npx cap add android
+      - name: Install Retail-Post launcher icon
+        run: |
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-${density}"
+            cp assets/retail-post-icon.png "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
+          done
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/white" />
+              <foreground android:drawable="@mipmap/ic_launcher" />
+          </adaptive-icon>
+          XML
       - name: Install native Downloads saver
         run: |
           mkdir -p android/app/src/main/java/id/ramaspace/retailpos
