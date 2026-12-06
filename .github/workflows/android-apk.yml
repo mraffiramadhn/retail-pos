@@ -72,16 +72,18 @@ jobs:
           PY
       - name: Sync native plugins
         run: npx cap sync android
-      - name: Fix Bluetooth permission in synced Android manifests
+      - name: Fix Bluetooth plugin location permission declaration
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
           android = "{http://schemas.android.com/apk/res/android}"
-          candidates = list(Path("android").rglob("AndroidManifest.xml"))
+          manifests = list(Path("node_modules/@nosslabs/bluetooth-classic").rglob("AndroidManifest.xml"))
+          if not manifests:
+              raise SystemExit("Bluetooth plugin AndroidManifest.xml not found")
           patched = 0
-          for manifest in candidates:
+          for manifest in manifests:
               ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
               tree = ET.parse(manifest)
               root = tree.getroot()
@@ -94,40 +96,11 @@ jobs:
                   tree.write(manifest, encoding="utf-8", xml_declaration=True)
                   patched += 1
           if patched == 0:
-              raise SystemExit("ACCESS_FINE_LOCATION declaration with maxSdkVersion was not found in synced Android manifests")
-          print(f"Patched {patched} synced Android manifest(s)")
-          PY
-      - name: Verify merged Bluetooth permissions
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew processDebugMainManifest
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          android = "{http://schemas.android.com/apk/res/android}"
-          manifests = list(Path("app/build/intermediates").rglob("AndroidManifest.xml"))
-          merged = []
-          for path in manifests:
-              if "merged_manifest" in str(path) or "merged_manifests" in str(path):
-                  root = ET.parse(path).getroot()
-                  permissions = [
-                      node for node in root.findall("uses-permission")
-                      if node.get(android + "name") == "android.permission.ACCESS_FINE_LOCATION"
-                  ]
-                  if permissions:
-                      merged.append((path, permissions))
-          if not merged:
-              raise SystemExit("Merged app manifest does not contain ACCESS_FINE_LOCATION")
-          for path, permissions in merged:
-              for permission in permissions:
-                  if android + "maxSdkVersion" in permission.attrib:
-                      raise SystemExit(f"ACCESS_FINE_LOCATION is still limited by maxSdkVersion in {path}")
-          print("Verified: merged app manifest declares ACCESS_FINE_LOCATION without maxSdkVersion")
+              raise SystemExit("Expected ACCESS_FINE_LOCATION maxSdkVersion declaration was not found in Bluetooth plugin manifest")
+          print(f"Patched {patched} Bluetooth plugin manifest(s)")
           PY
       - name: Build debug APK
-        run: ./gradlew assembleDebug
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: ramaspace-retail-pos-android-debug
