@@ -989,3 +989,23 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 .report-date-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:620px;margin-top:17px}
 .report-filter-panel .panel-title{align-items:center}
 @media(max-width:560px){.settings-form-grid,.report-date-fields{grid-template-columns:1fr}.settings-full{grid-column:auto}.settings-card-footer{align-items:flex-start;flex-direction:column}.report-filter-panel .panel-title{align-items:flex-start;flex-direction:column}.report-filter-panel .panel-title>button{width:100%;justify-content:center}}
+
+
+/* Receipt format preview inside printer settings */
+.receipt-preview-stage{display:flex;justify-content:center;max-height:420px;overflow:auto;padding:14px 8px;margin-top:12px;border:1px dashed var(--line,#52616a);border-radius:10px;background:rgba(10,18,30,.35)}
+.receipt-preview-paper{box-sizing:border-box;flex:0 0 auto;min-height:180px;padding:18px 14px;background:#fff;color:#111!important;box-shadow:0 5px 18px rgba(0,0,0,.2);font:10px/1.45 Arial,sans-serif;overflow-wrap:anywhere}
+.receipt-preview-paper *{color:#111!important}
+.receipt-preview-paper.receipt-preview-small{font-size:8px;line-height:1.4}
+.receipt-preview-paper.receipt-preview-large{font-size:12px;line-height:1.5}
+.receipt-preview-store{display:block;font-size:1.35em;font-weight:800;margin-bottom:4px}
+.receipt-preview-title{display:block;font-size:1.1em;font-weight:700;margin-bottom:8px}
+.receipt-preview-rule{border-top:1px dashed #444;margin:8px 0}
+.receipt-preview-left{text-align:left}
+.receipt-preview-pair{display:flex;justify-content:space-between;gap:8px;margin:3px 0;text-align:left}
+.receipt-preview-pair span{flex:0 1 auto}
+.receipt-preview-pair b{flex:0 1 auto;text-align:right;overflow-wrap:anywhere}
+.receipt-preview-items{display:grid;gap:8px}
+.receipt-preview-items>div>b{display:block;text-align:left}
+.receipt-preview-total{font-size:1.08em;font-weight:800;margin-top:7px}
+.receipt-preview-footer{margin-top:13px;padding-top:8px;text-align:center;white-space:pre-wrap;border-top:1px dashed #444}
+:root[data-theme="light"] .receipt-preview-stage{background:#d9d8d1}
