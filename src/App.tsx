@@ -7,8 +7,9 @@ import type { FormEvent } from 'react'
 import {
   Archive, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList,
   LayoutDashboard, LogOut, Minus, Plus, Search,
-  ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer,
+  ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer, Settings, Store, FileDown, Save,
 } from 'lucide-react'
+import { jsPDF } from 'jspdf'
 import { supabase } from './lib/supabase'
 import { PrinterSettings } from './components/PrinterSettings'
 import { getSavedPrinter, printSaleReceipt, type PrinterConfig } from './lib/receiptPrinter'
@@ -41,7 +42,7 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('retail-pos-theme', theme) }, [theme])
   const [user, setUser] = useState<Profile | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [page, setPage] = useState<'dashboard'|'kasir'|'produk'|'transaksi'|'laporan'>('kasir')
+  const [page, setPage] = useState<'dashboard'|'kasir'|'produk'|'transaksi'|'laporan'|'pengaturan'>('kasir')
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [sales, setSales] = useState<Sale[]>([])
@@ -68,6 +69,76 @@ export default function App() {
   const [showCategoryForm, setShowCategoryForm] = useState(false)
   const [printerSettingsOpen, setPrinterSettingsOpen] = useState(false)
   const [printerConfig, setPrinterConfig] = useState<PrinterConfig | null>(() => getSavedPrinter())
+  const [storeName, setStoreName] = useState(() => localStorage.getItem('retail-pos-store-name') || 'Toko Utama')
+  const [storeAddress, setStoreAddress] = useState(() => localStorage.getItem('retail-pos-store-address') || '')
+  const [storePhone, setStorePhone] = useState(() => localStorage.getItem('retail-pos-store-phone') || '')
+  const [reportStart, setReportStart] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [reportEnd, setReportEnd] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [exportingPdf, setExportingPdf] = useState(false)
+
+  function saveStoreSettings() {
+    const name = storeName.trim() || 'Toko Utama'
+    localStorage.setItem('retail-pos-store-name', name)
+    localStorage.setItem('retail-pos-store-address', storeAddress.trim())
+    localStorage.setItem('retail-pos-store-phone', storePhone.trim())
+    const savedPrinter = getSavedPrinter()
+    if (savedPrinter) {
+      const next = {...savedPrinter, receipt:{...savedPrinter.receipt, storeName:name}}
+      localStorage.setItem('retail-pos-bluetooth-printer', JSON.stringify(next))
+      setPrinterConfig(next)
+    }
+    setStoreName(name)
+    setNotice('Identitas toko berhasil disimpan di perangkat ini.')
+  }
+
+  async function exportReportPdf() {
+    if (!supabase || !reportStart || !reportEnd || reportStart > reportEnd) {
+      setNotice('Pilih rentang tanggal laporan yang valid.')
+      return
+    }
+    setExportingPdf(true); setNotice('')
+    try {
+      const from = new Date(reportStart + 'T00:00:00').toISOString()
+      const to = new Date(reportEnd + 'T23:59:59.999').toISOString()
+      const {data,error:reportError} = await supabase.from('sales')
+        .select('id,transaction_code,receipt_number,status,total_amount,payment_method,created_at,profiles(full_name)')
+        .eq('status','completed').gte('created_at',from).lte('created_at',to)
+        .order('created_at',{ascending:true})
+      if (reportError) throw reportError
+      const rows = (data || []) as unknown as Sale[]
+      const doc = new jsPDF({orientation:'landscape',unit:'mm',format:'a4'})
+      const pageWidth = doc.internal.pageSize.getWidth()
+      const pageHeight = doc.internal.pageSize.getHeight()
+      const formatDate = (value:string) => new Date(value).toLocaleString('id-ID')
+      const total = rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0)
+      doc.setFont('helvetica','bold'); doc.setFontSize(17); doc.text(storeName || 'Toko Utama',14,17)
+      doc.setFont('helvetica','normal'); doc.setFontSize(9)
+      if (storeAddress.trim()) doc.text(storeAddress.trim(),14,23)
+      if (storePhone.trim()) doc.text('Telp: '+storePhone.trim(),14,28)
+      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text('LAPORAN PENJUALAN',14,37)
+      doc.setFont('helvetica','normal'); doc.setFontSize(9)
+      doc.text('Periode: '+new Date(reportStart+'T00:00:00').toLocaleDateString('id-ID')+' - '+new Date(reportEnd+'T00:00:00').toLocaleDateString('id-ID'),14,43)
+      doc.text('Jumlah transaksi: '+rows.length+'     Total omzet: '+money(total),14,49)
+      let y=59
+      const columns=[14,25,100,151,207,235]
+      const headers=['No.','ID Transaksi','Tanggal & waktu','Kasir','Metode','Total']
+      doc.setFont('helvetica','bold'); doc.setFontSize(8)
+      doc.setFillColor(232,238,242);doc.rect(12,y-5,pageWidth-24,8,'F')
+      headers.forEach((h,i)=>doc.text(h,columns[i],y))
+      y+=8;doc.setFont('helvetica','normal')
+      rows.forEach((row,index)=>{
+        if(y>pageHeight-15){doc.addPage();y=18;doc.setFont('helvetica','bold');headers.forEach((h,i)=>doc.text(h,columns[i],y));y+=8;doc.setFont('helvetica','normal')}
+        const values=[String(index+1),row.transaction_code||row.receipt_number||'-',formatDate(row.created_at),row.profiles?.full_name||'-',row.payment_method==='qris'?'QRIS':'Tunai',money(Number(row.total_amount||0))]
+        values.forEach((value,i)=>doc.text(doc.splitTextToSize(value,i===2?46:i===3?42:i===1?70:30)[0],columns[i],y))
+        doc.setDrawColor(220,225,230);doc.line(12,y+2,pageWidth-12,y+2);y+=7
+      })
+      const pageCount=doc.getNumberOfPages()
+      for(let p=1;p<=pageCount;p++){doc.setPage(p);doc.setFontSize(8);doc.text('Diekspor: '+new Date().toLocaleString('id-ID')+'  |  Halaman '+p+'/'+pageCount,pageWidth-14,pageHeight-7,{align:'right'})}
+      doc.save('Laporan-Penjualan-'+reportStart+'-sd-'+reportEnd+'.pdf')
+      setNotice('PDF laporan berhasil dibuat ('+rows.length+' transaksi).')
+    } catch(e) { setNotice(e instanceof Error?e.message:'Gagal membuat PDF laporan.') }
+    finally { setExportingPdf(false) }
+  }
 
   const isAdmin = user?.role === 'admin'
   const cartTotal = cart.reduce((s, l) => s + (Number(l.product.selling_price) + Number(l.variant?.extra_price || 0)) * l.quantity, 0)
@@ -296,12 +367,12 @@ export default function App() {
   const todaySales = sales.filter(s => s.status === 'completed' && new Date(s.created_at) >= new Date(todayStart()))
   const todayRevenue = todaySales.reduce((n,s) => n + Number(s.total_amount || 0),0)
   const lowStock = products.filter(p => p.is_active && stockOf(p) <= Number(p.min_stock))
-  const pageTitle = ({dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Stok',transaksi:'Transaksi',laporan:'Laporan'} as const)[page]
+  const pageTitle = ({dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Stok',transaksi:'Transaksi',laporan:'Laporan',pengaturan:'Pengaturan Aplikasi'} as const)[page]
 
   return <main className={'app-shell ' + (theme === 'light' ? 'theme-light' : 'theme-dark')}>
     <aside className="sidebar">
       <div className="brand-lockup"><div className="brand-mark">R</div><div><strong>RamaSpace</strong><span>RETAIL SYSTEM</span></div></div>
-      <div className="store-switcher"><div className="store-icon"><ShoppingBag size={17}/></div><div className="store-copy"><strong>Toko Utama</strong><span>Single outlet</span></div><ChevronDown size={16} className="muted-icon"/></div>
+      <div className="store-switcher"><div className="store-icon"><ShoppingBag size={17}/></div><div className="store-copy"><strong>{storeName}</strong><span>Single outlet</span></div><ChevronDown size={16} className="muted-icon"/></div>
       <div className="nav-label">WORKSPACE</div>
       <nav className="side-nav">
         <button className={'nav-item '+(page==='dashboard'?'active':'')} onClick={()=>setPage('dashboard')}><LayoutDashboard size={18}/>Dashboard</button>
@@ -310,14 +381,17 @@ export default function App() {
         <button className={'nav-item '+(page==='transaksi'?'active':'')} onClick={()=>setPage('transaksi')}><ClipboardList size={18}/>Transaksi</button>
       </nav>
       <div className="nav-label management-label">PENGELOLAAN</div>
-      <nav className="side-nav"><button className={'nav-item '+(page==='laporan'?'active':'')} onClick={()=>setPage('laporan')}><BarChart3 size={18}/>Laporan</button></nav>
+      <nav className="side-nav">
+        <button className={'nav-item '+(page==='laporan'?'active':'')} onClick={()=>setPage('laporan')}><BarChart3 size={18}/>Laporan</button>
+        <button className={'nav-item '+(page==='pengaturan'?'active':'')} onClick={()=>setPage('pengaturan')}><Settings size={18}/>Pengaturan</button>
+      </nav>
       <div className="sidebar-bottom">
         <div className="profile-card"><div className="avatar">{user.full_name.slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>{user.full_name}</strong><span>{isAdmin?'Administrator':'Kasir'}</span></div><button className="icon-button" onClick={logout} title="Keluar"><LogOut size={16}/></button></div>
         <div className="sidebar-version">RAMASPACE POS <span>v0.2.0</span></div>
       </div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="topbar-actions"><button className="icon-button theme-toggle" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'} aria-label={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><span className="demo-chip"><span/> LIVE DATABASE</span><button className="icon-button" onClick={()=>setPrinterSettingsOpen(true)} title="Pengaturan Printer & Struk" aria-label="Pengaturan Printer & Struk"><Printer size={18}/></button><button className="icon-button" onClick={loadData} title="Muat ulang"><RefreshCw size={17}/></button><button className="icon-button" aria-label="Bantuan"><CircleHelp size={19}/></button><div className="topbar-divider"/><div className="top-user"><div className="avatar small">{user.full_name.slice(0,1).toUpperCase()}</div><span>{user.full_name}</span></div></div></header>
+      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="topbar-actions"><button className="icon-button theme-toggle" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'} aria-label={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><span className="demo-chip"><span/> LIVE DATABASE</span><button className="icon-button" onClick={loadData} title="Muat ulang"><RefreshCw size={17}/></button><button className="icon-button" aria-label="Bantuan"><CircleHelp size={19}/></button><div className="topbar-divider"/><div className="top-user"><div className="avatar small">{user.full_name.slice(0,1).toUpperCase()}</div><span>{user.full_name}</span></div></div></header>
       <div className="page-content">
         <div className="page-heading"><div><div className="eyebrow">RETAIL POINT OF SALE</div><h1>{pageTitle}</h1><p>{page==='kasir'?'Pilih produk, atur jumlah, lalu selesaikan pembayaran.':page==='produk'?'Kelola katalog, kategori, dan ketersediaan stok.':page==='transaksi'?'Riwayat transaksi yang tercatat di database.':page==='laporan'?'Ringkasan penjualan berdasarkan transaksi tersimpan.':'Pantau aktivitas dan kondisi operasional toko.'}</p></div><div className="date-pill"><span className="live-dot"/> {isAdmin?'Administrator':'Kasir'} aktif <b>•</b> Toko Utama</div></div>
         {error && <div className="inline-notice" style={{marginBottom:14}}>{error}</div>}
@@ -380,7 +454,34 @@ export default function App() {
 
         {page==='transaksi' && <section className="wide-panel"><div className="panel-title"><div><h2>Riwayat transaksi</h2><p className="muted-text">Menampilkan hingga 100 transaksi terbaru.</p></div><div className="panel-actions"><a className="secondary-action" href={base+'/trx'}>Buka /pos/trx</a><button className="secondary-action" onClick={loadData}><RefreshCw size={14}/> Muat ulang</button></div></div><SalesTable rows={sales}/></section>}
 
-        {page==='laporan' && <div className="dashboard-grid"><div className="stat-card"><span>Omzet hari ini</span><strong>{money(todayRevenue)}</strong><small>Transaksi selesai</small></div><div className="stat-card"><span>Jumlah transaksi</span><strong>{todaySales.length}</strong><small>Hari ini</small></div><div className="stat-card"><span>Rata-rata transaksi</span><strong>{money(todaySales.length?todayRevenue/todaySales.length:0)}</strong><small>Nilai rata-rata</small></div><section className="wide-panel"><div className="panel-title"><h2>Rekap transaksi hari ini</h2></div><SalesTable rows={todaySales}/></section></div>}
+        {page==='laporan' && <div className="dashboard-grid">
+          <section className="wide-panel report-filter-panel">
+            <div className="panel-title"><div><h2>Ekspor laporan penjualan</h2><p className="muted-text">Pilih periode laporan. PDF mengambil seluruh transaksi selesai dari database.</p></div><button className="primary-action" onClick={exportReportPdf} disabled={exportingPdf}>{exportingPdf?<RefreshCw className="spin" size={15}/>:<FileDown size={15}/>} {exportingPdf?'Membuat PDF…':'Ekspor PDF'}</button></div>
+            <div className="report-date-fields"><label className="field-label">Dari tanggal<input type="date" value={reportStart} max={reportEnd} onChange={e=>setReportStart(e.target.value)}/></label><label className="field-label">Sampai tanggal<input type="date" value={reportEnd} min={reportStart} onChange={e=>setReportEnd(e.target.value)}/></label></div>
+          </section>
+          <div className="stat-card"><span>Omzet hari ini</span><strong>{money(todayRevenue)}</strong><small>Transaksi selesai</small></div><div className="stat-card"><span>Jumlah transaksi</span><strong>{todaySales.length}</strong><small>Hari ini</small></div><div className="stat-card"><span>Rata-rata transaksi</span><strong>{money(todaySales.length?todayRevenue/todaySales.length:0)}</strong><small>Nilai rata-rata</small></div>
+          <section className="wide-panel"><div className="panel-title"><h2>Rekap transaksi hari ini</h2></div><SalesTable rows={todaySales}/></section>
+        </div>}
+
+        {page==='pengaturan' && <div className="settings-layout">
+          <section className="wide-panel settings-card">
+            <div className="settings-card-heading"><div className="settings-card-icon"><Store size={19}/></div><div><h2>Identitas Toko</h2><p className="muted-text">Informasi dasar toko untuk laporan dan struk.</p></div></div>
+            <div className="settings-form-grid">
+              <label className="field-label">Nama toko<input value={storeName} maxLength={60} onChange={e=>setStoreName(e.target.value)} placeholder="Nama toko"/></label>
+              <label className="field-label">Nomor telepon<input value={storePhone} maxLength={30} onChange={e=>setStorePhone(e.target.value)} placeholder="Nomor telepon toko"/></label>
+              <label className="field-label settings-full">Alamat toko<input value={storeAddress} maxLength={140} onChange={e=>setStoreAddress(e.target.value)} placeholder="Alamat toko"/></label>
+            </div>
+            <div className="settings-card-footer"><span className="muted-text">Disimpan pada perangkat ini.</span><button className="primary-action" onClick={saveStoreSettings}><Save size={15}/> Simpan Identitas Toko</button></div>
+          </section>
+          <section className="wide-panel settings-card">
+            <div className="settings-card-heading"><div className="settings-card-icon"><Printer size={19}/></div><div><h2>Printer & Struk</h2><p className="muted-text">Atur koneksi Bluetooth, ukuran kertas, elemen, dan format cetak secara terpisah dari kasir.</p></div></div>
+            <div className="settings-card-footer"><span className="muted-text">{printerConfig?'Printer tersimpan: '+printerConfig.name:'Printer belum dikonfigurasi.'}</span><button className="secondary-action" onClick={()=>setPrinterSettingsOpen(true)}><Settings size={15}/> Buka Pengaturan Printer</button></div>
+          </section>
+          <section className="wide-panel settings-card">
+            <div className="settings-card-heading"><div className="settings-card-icon">{theme==='dark'?<Moon size={19}/>:<Sun size={19}/>}</div><div><h2>Preferensi Aplikasi</h2><p className="muted-text">Atur tampilan aplikasi sesuai kenyamanan penggunaan.</p></div></div>
+            <div className="settings-card-footer"><span className="muted-text">Tema saat ini: {theme==='dark'?'Gelap':'Terang'}</span><button className="secondary-action" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?'Aktifkan Mode Terang':'Aktifkan Mode Gelap'}</button></div>
+          </section>
+        </div>}
       </div>
     </section>
 
