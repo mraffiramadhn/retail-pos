@@ -2168,3 +2168,19 @@ img,svg,canvas,video { max-width:100%; }
   fill:none !important;
   box-shadow:none !important;
 }
+
+
+/* Dark mode: the empty-cart emblem must use a dark surface, not the light-mode mint tile. */
+.app-shell.theme-dark .cart-panel .empty-cart .empty-cart-icon {
+  background: #263746 !important;
+  background-color: #263746 !important;
+  color: #76ABAE !important;
+  border: 1px solid #405767 !important;
+  box-shadow: none !important;
+}
+.app-shell.theme-dark .cart-panel .empty-cart .empty-cart-icon svg {
+  color: #76ABAE !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  background: transparent !important;
+}
