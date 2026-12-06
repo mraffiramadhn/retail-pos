@@ -872,3 +872,28 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
   .print-receipt footer{display:grid;gap:3px;text-align:center;padding-top:10px}
   .print-receipt footer strong,.print-receipt footer span{color:#111!important}
 }
+
+/* Bluetooth thermal printer settings */
+.printer-backdrop{z-index:120}
+.printer-modal{width:min(520px,calc(100vw - 28px));max-height:min(88vh,760px);overflow:auto}
+.printer-section{padding:16px 0;border-top:1px solid var(--line,#34475b)}
+.printer-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.printer-help{font-size:11px;line-height:1.55;color:var(--muted,#9aa9bd);margin:8px 0 12px}
+.printer-scan{display:inline-flex;align-items:center;gap:7px;padding:8px 11px}
+.printer-device-list{display:grid;gap:7px}
+.printer-device{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:12px;border:1px solid var(--line,#34475b);border-radius:9px;background:transparent;color:inherit}
+.printer-device.selected{border-color:#9bbdb6;background:rgba(137,164,158,.12)}
+.printer-device span{display:grid;gap:3px;flex:1;min-width:0}
+.printer-device strong{font-size:12px}
+.printer-device small{font-size:10px;color:var(--muted,#9aa9bd)}
+.printer-pair-action{border:0;background:transparent;color:#9bbdb6;font-size:11px;padding:8px 2px}
+.printer-paper-options{display:flex;gap:8px;margin-top:10px}
+.printer-paper-options button{flex:1;padding:10px;border:1px solid var(--line,#34475b);border-radius:8px;background:transparent;color:inherit}
+.printer-paper-options button.active{border-color:#9bbdb6;background:rgba(137,164,158,.14);font-weight:700}
+.printer-message{padding:11px 12px;border-radius:8px;background:rgba(137,164,158,.12);font-size:11px;line-height:1.55;margin:8px 0;color:inherit}
+.printer-actions{display:flex;justify-content:flex-end;gap:9px;padding-top:13px}
+.printer-platform-note{display:grid;justify-items:center;text-align:center;gap:10px;padding:28px 12px;color:inherit}
+.printer-platform-note span{max-width:350px;font-size:12px;line-height:1.6;color:var(--muted,#9aa9bd)}
+.spin{animation:printer-spin 1s linear infinite}
+@keyframes printer-spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.printer-actions{flex-direction:column-reverse}.printer-actions button{width:100%;justify-content:center}}
