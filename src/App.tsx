@@ -88,7 +88,7 @@ export default function App() {
     localStorage.setItem('retail-pos-store-phone', storePhone.trim())
     const savedPrinter = getSavedPrinter()
     if (savedPrinter) {
-      const next = {...savedPrinter, receipt:{...savedPrinter.receipt, storeName:name}}
+      const next = {...savedPrinter, receipt:{...savedPrinter.receipt, storeName:name, storeAddress:storeAddress.trim(), storePhone:storePhone.trim()}}
       localStorage.setItem('retail-pos-bluetooth-printer', JSON.stringify(next))
       setPrinterConfig(next)
     }
