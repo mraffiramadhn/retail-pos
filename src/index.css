@@ -242,3 +242,81 @@ button { min-height: 36px; }
   .sidebar > .side-nav > .nav-item.active { font-size:9px !important; }
   .sidebar > .side-nav > .nav-item .nav-indicator { display:none !important; }
 }
+
+
+/* RamaSpace visual identity */
+:root {
+  font-family: Helvetica, Arial, sans-serif !important;
+  color: #303841 !important;
+  background: #EFE8DD !important;
+  font-synthesis: none;
+}
+body, button, input, select, textarea { font-family: Helvetica, Arial, sans-serif !important; }
+body { background:#EFE8DD !important; color:#303841 !important; }
+.app-shell { background:#EFE8DD !important; color:#303841 !important; }
+.sidebar { background:#303841 !important; border-color:#2F4A63 !important; color:#EBEBD8 !important; }
+.brand-mark { background:#76ABAE !important; color:#303841 !important; font-family:Helvetica,Arial,sans-serif !important; }
+.brand-lockup strong,.brand-lockup span { color:#EBEBD8 !important; font-family:Helvetica,Arial,sans-serif !important; }
+.brand-lockup span,.store-copy span,.muted-icon,.nav-label,.profile-copy span,.sidebar-version { color:#b8c2c5 !important; }
+.store-switcher { background:#2F4A63 !important; border-color:#49647b !important; }
+.store-icon { background:#76ABAE !important; color:#303841 !important; }
+.nav-item { color:#d7dedb !important; }
+.nav-item svg { color:#b8c9c8 !important; }
+.nav-item.active,.side-nav button.nav-item.active { background:#76ABAE !important; color:#303841 !important; }
+.nav-item.active svg,.nav-indicator { color:#303841 !important; background:#EBEBD8 !important; }
+.profile-card { border-color:#52606b !important; }
+.avatar { background:#EBEBD8 !important; color:#303841 !important; }
+.main-area { background:#EFE8DD !important; }
+.topbar { background:#EBEBD8 !important; border-color:#d5cec2 !important; }
+.breadcrumbs { color:#647078 !important; }
+.breadcrumbs strong,.top-user { color:#303841 !important; }
+.demo-chip { background:#d8e7e4 !important; border-color:#a9c8c6 !important; color:#2F4A63 !important; }
+.icon-button { color:#2F4A63 !important; }
+.page-content { color:#303841 !important; }
+.eyebrow,.auth-eyebrow { color:#2F4A63 !important; }
+h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; font-family:Helvetica,Arial,sans-serif !important; letter-spacing:-.35px !important; }
+.page-heading p,.date-pill,.catalog-meta span,.muted-text { color:#667078 !important; }
+.date-pill { background:#EBEBD8 !important; border-color:#d5cec2 !important; }
+.catalog-panel,.cart-panel,.stat-card,.wide-panel { background:#EBEBD8 !important; border-color:#d5cec2 !important; color:#303841 !important; }
+.search-box,.filter-button,.product-card,.customer-select,.quantity-control button,.secondary-action {
+  background:#EFE8DD !important; border-color:#d0c8bb !important; color:#303841 !important;
+}
+.search-box input,.auth-form input { color:#303841 !important; }
+.search-box input::placeholder { color:#899196 !important; }
+.category-chip { color:#52616a !important; border-color:#c9c3b8 !important; }
+.category-chip.selected { background:#76ABAE !important; border-color:#76ABAE !important; color:#303841 !important; }
+.product-card:not(:disabled):hover { border-color:#76ABAE !important; }
+.product-info>strong,.product-footer b,.cart-header h2,.customer-select strong,.line-detail>strong,.line-total strong,.cart-summary>div strong,.stat-card>strong { color:#303841 !important; }
+.product-info>span,.product-footer small,.cart-header p,.customer-select span,.line-detail>span,.empty-cart span,.stat-card>span,.stat-card>small { color:#737d81 !important; }
+.quick-add,.checkout-button,.primary-action,.auth-form button { background:#76ABAE !important; border-color:#76ABAE !important; color:#303841 !important; }
+.cart-header,.cart-summary,.cart-line,.catalog-footnote,.profile-card { border-color:#d5cec2 !important; }
+.empty-cart-icon,.customer-avatar { background:#d6e4e1 !important; color:#2F4A63 !important; }
+.cart-summary .grand-total strong { color:#2F4A63 !important; }
+.checkout-hint,.catalog-footnote { color:#667078 !important; }
+.dashboard-grid .wide-panel,.stat-card { box-shadow:0 2px 8px #3038410a; }
+.data-table th { color:#68747a !important; border-color:#d5cec2 !important; }
+.data-table td { color:#48545b !important; border-color:#ded8ce !important; }
+.data-table td strong { color:#303841 !important; }
+.status-pill { border-color:#c4ccc8 !important; color:#2F4A63 !important; }
+.status-good { background:#d8e7e4 !important; border-color:#a9c8c6 !important; color:#2F4A63 !important; }
+.stock-row { color:#48545b !important; border-color:#d5cec2 !important; }
+.stock-row b,.stock-low { color:#8a603c !important; }
+.app-notice { background:#d8e7e4 !important; border-color:#a9c8c6 !important; color:#2F4A63 !important; }
+.modal-backdrop { background:#303841a8 !important; }
+.modal-card { background:#EBEBD8 !important; border-color:#d5cec2 !important; color:#303841 !important; }
+.modal-card h2,.modal-card label,.modal-card strong { color:#303841 !important; }
+.modal-card input,.modal-card select,.modal-card textarea { background:#EFE8DD !important; border-color:#cfc8bc !important; color:#303841 !important; }
+.auth-shell { background:#EFE8DD !important; }
+.auth-card { background:#EBEBD8 !important; border-color:#d5cec2 !important; box-shadow:0 18px 55px #30384116 !important; }
+.auth-brand strong,.auth-card h1 { color:#303841 !important; font-family:Helvetica,Arial,sans-serif !important; }
+.auth-brand small,.auth-intro,.auth-switch,.auth-home,.auth-footnote { color:#667078 !important; }
+.auth-form label { color:#303841 !important; }
+.auth-form input { background:#EFE8DD !important; border-color:#cfc8bc !important; }
+.auth-form input:focus { border-color:#76ABAE !important; }
+.auth-switch a,.auth-nav a:last-child { color:#303841 !important; }
+.auth-nav a { border-color:#cfc8bc !important; color:#2F4A63 !important; }
+@media(max-width:760px) {
+  .sidebar { background:#303841 !important; border-top-color:#2F4A63 !important; }
+  .sidebar .nav-item { color:#d7dedb !important; }
+  .sidebar .nav-item.active { background:#76ABAE !important; color:#303841 !important; }
+}
