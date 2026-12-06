@@ -1009,3 +1009,48 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 .receipt-preview-total{font-size:1.08em;font-weight:800;margin-top:7px}
 .receipt-preview-footer{margin-top:13px;padding-top:8px;text-align:center;white-space:pre-wrap;border-top:1px dashed #444}
 :root[data-theme="light"] .receipt-preview-stage{background:#d9d8d1}
+
+
+/* Receipt preview must remain a true high-contrast print simulation in either app theme. */
+.receipt-preview-paper,
+.receipt-preview-paper *,
+.receipt-preview-paper *::before,
+.receipt-preview-paper *::after {
+  color:#111111 !important;
+  -webkit-text-fill-color:#111111 !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+  filter:none !important;
+}
+.receipt-preview-paper { background:#ffffff !important; }
+.receipt-preview-identity { font-size:.88em; line-height:1.35; margin:2px 0; text-align:center; overflow-wrap:anywhere; }
+.receipt-preview-store { text-align:center; }
+.receipt-preview-title { text-align:center; }
+.receipt-preview-footer { color:#111111 !important; -webkit-text-fill-color:#111111 !important; }
+
+/* Stronger, balanced foreground hierarchy for dark mode. */
+:root[data-theme="dark"] .app-shell { color:#F3F5F6; }
+:root[data-theme="dark"] .app-shell :where(h1,h2,h3,h4,strong,b,th,td,label,.nav-item,.panel-title) { color:#F3F5F6; }
+:root[data-theme="dark"] .app-shell :where(p,small,.muted-text,.field-label,.eyebrow,.breadcrumbs>span,.stat-card>span) { color:#BFCAD2; }
+:root[data-theme="dark"] .app-shell :where(input,select,textarea) { color:#F3F5F6 !important; background:#172638; border-color:#40566B; }
+:root[data-theme="dark"] .app-shell :where(input,select,textarea)::placeholder { color:#9EADB9 !important; opacity:1; }
+:root[data-theme="dark"] .app-shell :where(.wide-panel,.stat-card,.catalog-panel,.cart-panel,.settings-card) { border-color:#344B61; }
+:root[data-theme="dark"] .app-shell .data-table th { color:#D9E2E8 !important; background:#1D3044 !important; }
+:root[data-theme="dark"] .app-shell .data-table td { color:#E8EDF1 !important; }
+:root[data-theme="dark"] .app-shell .data-table td small { color:#B5C1CA !important; }
+:root[data-theme="dark"] .app-shell .icon-button { color:#DDE6EC; }
+:root[data-theme="dark"] .app-shell .secondary-action { color:#E7EEF2; border-color:#496176; background:#1C3044; }
+:root[data-theme="light"] .app-shell { color:#303841; }
+:root[data-theme="light"] .app-shell :where(input,select,textarea) { color:#303841 !important; background:#FFFFFF; border-color:#B8C2C8; }
+:root[data-theme="light"] .app-shell :where(.wide-panel,.stat-card,.catalog-panel,.cart-panel,.settings-card) { border-color:#D4D9D9; }
+:root[data-theme="light"] .app-shell .data-table th { color:#303841 !important; background:#E7EAE6 !important; }
+:root[data-theme="light"] .app-shell .data-table td { color:#303841 !important; }
+
+/* Daily product sales summary */
+.daily-sales-panel { grid-column:1/-1; }
+.daily-sales-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:14px 0; }
+.daily-sales-summary>div { display:grid; gap:5px; padding:13px 15px; border:1px solid var(--line,#34475b); border-radius:9px; background:rgba(118,171,174,.08); }
+.daily-sales-summary span { font-size:11px; color:var(--muted,#B5BEC4); }
+.daily-sales-summary strong { font-size:18px; color:var(--text,#EFE8DD); }
+.daily-sales-table { min-width:540px; }
+@media(max-width:560px) { .daily-sales-summary { grid-template-columns:1fr; } .daily-sales-panel .panel-title { align-items:flex-start; flex-direction:column; } .daily-sales-panel .panel-title button { width:100%; justify-content:center; } }
