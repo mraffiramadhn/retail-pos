@@ -1297,3 +1297,42 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 :root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child svg {
   stroke:currentColor !important;
 }
+
+
+/* Optional customer name field in the cashier cart. */
+:root[data-theme] .app-shell .customer-name-field {
+  display:grid !important;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:7px 8px !important;
+  margin:12px 15px 8px !important;
+  color:var(--ui-text) !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+}
+:root[data-theme] .app-shell .customer-name-field .optional-label {
+  color:var(--ui-muted) !important;
+  font-size:9px !important;
+  font-weight:500 !important;
+}
+:root[data-theme] .app-shell .customer-name-field input {
+  grid-column:1 / -1;
+  width:100%;
+  min-width:0;
+  height:38px;
+  padding:0 10px;
+  border:1px solid var(--ui-border) !important;
+  border-radius:7px;
+  background:var(--ui-surface-raised) !important;
+  color:var(--ui-text) !important;
+  font:500 11px Manrope,Inter,system-ui,sans-serif !important;
+  outline:none;
+}
+:root[data-theme] .app-shell .customer-name-field input::placeholder {
+  color:var(--ui-muted) !important;
+  opacity:.8;
+}
+:root[data-theme] .app-shell .customer-name-field input:focus {
+  border-color:var(--ui-accent) !important;
+  box-shadow:0 0 0 2px rgba(118,171,174,.16);
+}
