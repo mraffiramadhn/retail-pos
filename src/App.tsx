@@ -8,14 +8,18 @@ import {
 import { supabase } from './lib/supabase'
 
 type Profile = { id: string; full_name: string; role: 'admin' | 'cashier'; is_active: boolean }
+type ProductVariant = { id: string; product_id: string; name: string; extra_price: number; description: string | null; is_active: boolean }
+type VariantDraft = { name: string; extra_price: string; description: string }
 type Product = {
   id: string; name: string; sku: string | null; barcode: string | null; category_id: string | null
   selling_price: number; cost_price: number; min_stock: number; is_active: boolean
   categories?: { name: string } | null; inventory?: { quantity_on_hand: number }[] | { quantity_on_hand: number } | null
+  product_variants?: ProductVariant[]
 }
 type Category = { id: string; name: string }
 type Sale = { id: string; receipt_number: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
-type CartLine = { product: Product; quantity: number }
+type CartLine = { product: Product; variant: ProductVariant | null; quantity: number }
+const cartLineKey = (line: CartLine) => line.product.id + ':' + (line.variant?.id || 'base')
 
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n || 0))
 const stockOf = (p: Product) => {
@@ -38,6 +42,10 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [cart, setCart] = useState<CartLine[]>([])
+  const [variantProduct, setVariantProduct] = useState<Product | null>(null)
+  const [selectedVariantId, setSelectedVariantId] = useState('')
+  const [hasVariants, setHasVariants] = useState(false)
+  const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([{name:'',extra_price:'0',description:''}])
   const [payOpen, setPayOpen] = useState(false)
   const [payMethod, setPayMethod] = useState('cash')
   const [received, setReceived] = useState('')
@@ -50,7 +58,7 @@ export default function App() {
   const [showCategoryForm, setShowCategoryForm] = useState(false)
 
   const isAdmin = user?.role === 'admin'
-  const cartTotal = cart.reduce((s, l) => s + Number(l.product.selling_price) * l.quantity, 0)
+  const cartTotal = cart.reduce((s, l) => s + (Number(l.product.selling_price) + Number(l.variant?.extra_price || 0)) * l.quantity, 0)
   const cartCount = cart.reduce((s, l) => s + l.quantity, 0)
   const filteredProducts = useMemo(() => products.filter(p => {
     const q = search.trim().toLowerCase()
@@ -62,7 +70,7 @@ export default function App() {
     if (!supabase) return
     setLoading(true); setError('')
     const [p,c,s] = await Promise.all([
-      supabase.from('products').select('id,name,sku,barcode,category_id,selling_price,cost_price,min_stock,is_active,categories(name),inventory(quantity_on_hand)').order('name'),
+      supabase.from('products').select('id,name,sku,barcode,category_id,selling_price,cost_price,min_stock,is_active,categories(name),inventory(quantity_on_hand),product_variants(id,product_id,name,extra_price,description,is_active)').order('name'),
       supabase.from('categories').select('id,name').order('name'),
       supabase.from('sales').select('id,receipt_number,status,total_amount,payment_method,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(100),
     ])
@@ -108,23 +116,44 @@ export default function App() {
   function addToCart(product: Product) {
     const stock = stockOf(product)
     if (stock < 1) { setNotice('Stok produk habis.'); return }
+    const availableVariants = (product.product_variants || []).filter(v => v.is_active)
+    if (availableVariants.length) {
+      setVariantProduct(product)
+      setSelectedVariantId(availableVariants[0].id)
+      return
+    }
+    putInCart(product, null)
+  }
+
+  function putInCart(product: Product, variant: ProductVariant | null) {
+    const stock = stockOf(product)
     setCart(current => {
-      const found = current.find(x => x.product.id === product.id)
-      if (found) {
-        if (found.quantity >= stock) { setNotice('Jumlah melebihi stok tersedia.'); return current }
-        return current.map(x => x.product.id === product.id ? {...x,quantity:x.quantity+1} : x)
-      }
-      return [...current,{product,quantity:1}]
+      const key = product.id + ':' + (variant?.id || 'base')
+      const used = current.filter(x => x.product.id === product.id).reduce((n,x) => n+x.quantity,0)
+      const found = current.find(x => cartLineKey(x) === key)
+      if (used >= stock) { setNotice('Jumlah melebihi stok tersedia.'); return current }
+      if (found) return current.map(x => cartLineKey(x) === key ? {...x,quantity:x.quantity+1} : x)
+      return [...current,{product,variant,quantity:1}]
     })
     setNotice('')
   }
 
-  function changeQty(id:string, delta:number) {
+  function confirmVariant() {
+    if (!variantProduct) return
+    const variant = (variantProduct.product_variants || []).find(v => v.id === selectedVariantId && v.is_active)
+    if (!variant) { setNotice('Pilih variasi yang tersedia.'); return }
+    putInCart(variantProduct, variant)
+    setVariantProduct(null)
+    setSelectedVariantId('')
+  }
+
+  function changeQty(key:string, delta:number) {
     setCart(current => current.flatMap(x => {
-      if (x.product.id !== id) return [x]
+      if (cartLineKey(x) !== key) return [x]
       const next = x.quantity + delta
       if (next < 1) return []
-      if (next > stockOf(x.product)) { setNotice('Jumlah melebihi stok tersedia.'); return [x] }
+      const usedByOtherLines = current.filter(y => y.product.id === x.product.id && cartLineKey(y) !== key).reduce((n,y)=>n+y.quantity,0)
+      if (usedByOtherLines + next > stockOf(x.product)) { setNotice('Jumlah melebihi stok tersedia.'); return [x] }
       return [{...x,quantity:next}]
     }))
   }
@@ -141,11 +170,16 @@ export default function App() {
     try {
       const { data: sale, error: saleError } = await supabase.from('sales').insert({ cashier_id:user.id, status:'draft', subtotal:cartTotal, discount_amount:0, amount_received:0 }).select('id').single()
       if (saleError) throw saleError
-      const items = cart.map(x => ({
-        sale_id:sale.id, product_id:x.product.id, product_name_snapshot:x.product.name,
-        sku_snapshot:x.product.sku || '', quantity:x.quantity, unit_price:Number(x.product.selling_price),
-        discount_amount:0, line_total:Number(x.product.selling_price)*x.quantity,
-      }))
+      const items = cart.map(x => {
+        const unitPrice = Number(x.product.selling_price) + Number(x.variant?.extra_price || 0)
+        return {
+          sale_id:sale.id, product_id:x.product.id, product_name_snapshot:x.product.name,
+          sku_snapshot:x.product.sku || '', quantity:x.quantity, unit_price:unitPrice,
+          variant_id:x.variant?.id || null, variant_name_snapshot:x.variant?.name || null,
+          variant_description_snapshot:x.variant?.description || null, variant_extra_price:Number(x.variant?.extra_price || 0),
+          discount_amount:0, line_total:unitPrice*x.quantity,
+        }
+      })
       const { error: itemError } = await supabase.from('sale_items').insert(items)
       if (itemError) {
         await supabase.from('sales').delete().eq('id',sale.id)
@@ -172,12 +206,22 @@ export default function App() {
         selling_price:Number(productForm.selling_price), min_stock:Number(productForm.min_stock), is_active:true,
       }).select('id').single()
       if (insertError) throw insertError
+      const validVariants = hasVariants ? variantDrafts.map(v => ({name:v.name.trim(),extra_price:Number(v.extra_price),description:v.description.trim() || null})).filter(v => v.name) : []
+      if (hasVariants && !validVariants.length) throw new Error('Tambahkan minimal satu variasi atau topping.')
+      if (validVariants.length) {
+        const { error: variantError } = await supabase.from('product_variants').insert(validVariants.map(v => ({...v,product_id:data.id,is_active:true})))
+        if (variantError) {
+          await supabase.from('products').delete().eq('id',data.id)
+          throw variantError
+        }
+      }
       const opening = Number(productForm.opening_stock)
       if (opening > 0) {
         const { error: stockError } = await supabase.from('stock_movements').insert({ product_id:data.id, movement_type:'opening', quantity_delta:opening, note:'Stok awal produk' })
         if (stockError) throw stockError
       }
       setShowProductForm(false); setProductForm({name:'',sku:'',barcode:'',category_id:'',cost_price:'0',selling_price:'',min_stock:'0',opening_stock:'0'})
+      setHasVariants(false); setVariantDrafts([{name:'',extra_price:'0',description:''}])
       setNotice('Produk berhasil ditambahkan.'); await loadData()
     } catch(e) { const err = e as { message?: string; details?: string; hint?: string; code?: string }; setNotice([err.message || 'Gagal menyimpan produk.', err.code ? `Kode: ${err.code}` : '', err.details || '', err.hint || ''].filter(Boolean).join(' — ')) }
     finally { setBusy(false) }
@@ -253,17 +297,17 @@ export default function App() {
           <section className="catalog-panel"><div className="catalog-toolbar"><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari nama, SKU, atau scan barcode…"/>{search&&<button onClick={()=>setSearch('')}>×</button>}</div></div>
             <div className="category-row"><button className={categoryFilter==='all'?'category-chip selected':'category-chip'} onClick={()=>setCategoryFilter('all')}>Semua</button>{categories.map(c=><button key={c.id} className={categoryFilter===c.id?'category-chip selected':'category-chip'} onClick={()=>setCategoryFilter(c.id)}>{c.name}</button>)}</div>
             <div className="catalog-meta"><strong>Daftar Produk</strong><span>{filteredProducts.length} produk ditemukan</span></div>
-            <div className="product-grid">{filteredProducts.map(p=><button key={p.id} className="product-card" onClick={()=>addToCart(p)} disabled={stockOf(p)===0}><div className="product-art blue"><span>{p.name.slice(0,2).toUpperCase()}</span><small>{p.categories?.name||'Umum'}</small></div><div className="product-info"><strong>{p.name}</strong><span>{p.sku || 'Tanpa SKU'}{p.barcode?' • '+p.barcode:''}</span><div className="product-footer"><b>{money(Number(p.selling_price))}</b><small className={stockOf(p)<=Number(p.min_stock)?'stock-low':''}>{stockOf(p)===0?'Stok habis':'Stok '+stockOf(p)}</small></div></div><span className="quick-add"><Plus size={16}/></span></button>)}{!filteredProducts.length&&<div className="empty-catalog">Tidak ada produk yang cocok atau katalog masih kosong.</div>}</div>
+            <div className="product-grid">{filteredProducts.map(p=><button key={p.id} className="product-card" onClick={()=>addToCart(p)} disabled={stockOf(p)===0}><div className="product-art blue"><span>{p.name.slice(0,2).toUpperCase()}</span><small>{p.categories?.name||'Umum'}</small></div><div className="product-info"><strong>{p.name}</strong><span>{p.sku || 'Tanpa SKU'}{p.barcode?' • '+p.barcode:''}{(p.product_variants||[]).some(v=>v.is_active)?' • Ada variasi':''}</span><div className="product-footer"><b>{money(Number(p.selling_price))}</b><small className={stockOf(p)<=Number(p.min_stock)?'stock-low':''}>{stockOf(p)===0?'Stok habis':'Stok '+stockOf(p)}</small></div></div><span className="quick-add"><Plus size={16}/></span></button>)}{!filteredProducts.length&&<div className="empty-catalog">Tidak ada produk yang cocok atau katalog masih kosong.</div>}</div>
             <div className="catalog-footnote"><span className="info-dot">i</span> Harga dan stok dibaca langsung dari database. Stok diperbarui setelah checkout berhasil.</div>
           </section>
           <aside className="cart-panel"><div className="cart-header"><div><h2>Keranjang</h2><p>{cartCount} item dipilih</p></div><button className="clear-button" onClick={()=>setCart([])} disabled={!cart.length}><Trash2 size={15}/>Kosongkan</button></div>
             <div className="customer-select"><div className="customer-avatar">{user.full_name.slice(0,1).toUpperCase()}</div><div><strong>{user.full_name}</strong><span>Kasir transaksi</span></div></div>
-            <div className="cart-lines">{!cart.length?<div className="empty-cart"><div className="empty-cart-icon"><ShoppingCart size={23}/></div><strong>Keranjang masih kosong</strong><span>Pilih produk dari katalog untuk memulai transaksi.</span></div>:cart.map(l=><div className="cart-line" key={l.product.id}><div className="line-thumb blue">{l.product.name.slice(0,2).toUpperCase()}</div><div className="line-detail"><strong>{l.product.name}</strong><span>{money(Number(l.product.selling_price))}</span><div className="quantity-control"><button onClick={()=>changeQty(l.product.id,-1)}><Minus size={12}/></button><b>{l.quantity}</b><button onClick={()=>changeQty(l.product.id,1)}><Plus size={12}/></button></div></div><div className="line-total"><strong>{money(Number(l.product.selling_price)*l.quantity)}</strong><button onClick={()=>setCart(c=>c.filter(x=>x.product.id!==l.product.id))}><Trash2 size={14}/></button></div></div>)}</div>
+            <div className="cart-lines">{!cart.length?<div className="empty-cart"><div className="empty-cart-icon"><ShoppingCart size={23}/></div><strong>Keranjang masih kosong</strong><span>Pilih produk dari katalog untuk memulai transaksi.</span></div>:cart.map(l=><div className="cart-line" key={cartLineKey(l)}><div className="line-thumb blue">{l.product.name.slice(0,2).toUpperCase()}</div><div className="line-detail"><strong>{l.product.name}</strong>{l.variant&&<small>{l.variant.name}{l.variant.description?' • '+l.variant.description:''}</small>}<span>{money(Number(l.product.selling_price)+Number(l.variant?.extra_price||0))}</span><div className="quantity-control"><button onClick={()=>changeQty(cartLineKey(l),-1)}><Minus size={12}/></button><b>{l.quantity}</b><button onClick={()=>changeQty(cartLineKey(l),1)}><Plus size={12}/></button></div></div><div className="line-total"><strong>{money((Number(l.product.selling_price)+Number(l.variant?.extra_price||0))*l.quantity)}</strong><button onClick={()=>setCart(c=>c.filter(x=>cartLineKey(x)!==cartLineKey(l)))}><Trash2 size={14}/></button></div></div>)</div>
             <div className="cart-summary"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><div><span>Diskon</span><strong>{money(0)}</strong></div><div className="grand-total"><span>Total pembayaran</span><strong>{money(cartTotal)}</strong></div><button className="checkout-button" disabled={!cart.length} onClick={()=>{setPayOpen(true);setReceived(String(cartTotal))}}>Proses Pembayaran <span>{money(cartTotal)} <ChevronDown size={15}/></span></button><p className="checkout-hint"><Check size={13}/> Stok tidak dapat menjadi negatif</p></div>
           </aside>
         </div>}
 
-        {page==='produk' && <section className="wide-panel"><div className="panel-title"><div><h2>Produk & stok</h2><p className="muted-text">{products.length} produk dalam katalog</p></div>{isAdmin&&<div className="panel-actions"><button className="secondary-action" onClick={()=>setShowCategoryForm(true)}>Tambah kategori</button><button className="primary-action" onClick={()=>setShowProductForm(true)}><Plus size={15}/> Produk baru</button></div>}</div><div className="table-wrap"><table className="data-table"><thead><tr><th>Produk</th><th>SKU / Barcode</th><th>Kategori</th><th>Harga jual</th><th>Stok</th><th>Status</th>{isAdmin&&<th>Aksi</th>}</tr></thead><tbody>{products.map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td>{p.sku || '—'}<small>{p.barcode||'—'}</small></td><td>{p.categories?.name||'Umum'}</td><td>{money(Number(p.selling_price))}</td><td><b className={stockOf(p)<=Number(p.min_stock)?'stock-low':''}>{stockOf(p)}</b><small>Min. {p.min_stock}</small></td><td><span className="status-pill">{p.is_active?'Aktif':'Nonaktif'}</span></td>{isAdmin&&<td><button className="text-action" onClick={()=>setStockTarget(p)}>Atur stok</button></td>}</tr>)}</tbody></table></div></section>}
+        {page==='produk' && <section className="wide-panel"><div className="panel-title"><div><h2>Produk & stok</h2><p className="muted-text">{products.length} produk dalam katalog</p></div>{isAdmin&&<div className="panel-actions"><button className="secondary-action" onClick={()=>setShowCategoryForm(true)}>Tambah kategori</button><button className="primary-action" onClick={()=>{setHasVariants(false);setVariantDrafts([{name:'',extra_price:'0',description:''}]);setShowProductForm(true)}}><Plus size={15}/> Produk baru</button></div>}</div><div className="table-wrap"><table className="data-table"><thead><tr><th>Produk</th><th>SKU / Barcode</th><th>Kategori</th><th>Harga jual</th><th>Stok</th><th>Status</th>{isAdmin&&<th>Aksi</th>}</tr></thead><tbody>{products.map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td>{p.sku || '—'}<small>{p.barcode||'—'}</small></td><td>{p.categories?.name||'Umum'}</td><td>{money(Number(p.selling_price))}</td><td><b className={stockOf(p)<=Number(p.min_stock)?'stock-low':''}>{stockOf(p)}</b><small>Min. {p.min_stock}</small></td><td><span className="status-pill">{p.is_active?'Aktif':'Nonaktif'}</span></td>{isAdmin&&<td><button className="text-action" onClick={()=>setStockTarget(p)}>Atur stok</button></td>}</tr>)}</tbody></table></div></section>}
 
         {page==='transaksi' && <section className="wide-panel"><div className="panel-title"><div><h2>Riwayat transaksi</h2><p className="muted-text">Menampilkan hingga 100 transaksi terbaru.</p></div><button className="secondary-action" onClick={loadData}><RefreshCw size={14}/> Muat ulang</button></div><SalesTable rows={sales}/></section>}
 
@@ -273,7 +317,9 @@ export default function App() {
 
     {payOpen&&<div className="modal-backdrop"><form className="modal-card" onSubmit={checkout}><div className="modal-heading"><div><h2>Pembayaran</h2><p>Total yang harus dibayar</p></div><button type="button" className="icon-button" onClick={()=>setPayOpen(false)}><X size={18}/></button></div><div className="payment-total">{money(cartTotal)}</div><label className="field-label">Metode pembayaran<select value={payMethod} onChange={e=>{setPayMethod(e.target.value);setReceived(e.target.value==='cash'?String(cartTotal):String(cartTotal))}}><option value="cash">Tunai</option><option value="debit">Kartu debit</option><option value="credit">Kartu kredit</option><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label><label className="field-label">{payMethod==='cash'?'Uang diterima':'Nominal pembayaran'}<input type="number" min={cartTotal} step="1" required value={received} onChange={e=>setReceived(e.target.value)}/></label>{payMethod==='cash'&&<div className="change-preview">Kembalian <strong>{money(Math.max(0,Number(received||0)-cartTotal))}</strong></div>}<button className="primary-action full-action" disabled={busy}>{busy?'Memproses transaksi…':'Konfirmasi pembayaran'}</button></form></div>}
 
-    {showProductForm&&<div className="modal-backdrop"><form className="modal-card modal-large" onSubmit={createProduct}><div className="modal-heading"><div><h2>Tambah produk</h2><p>Produk baru akan otomatis dibuatkan catatan stok.</p></div><button type="button" className="icon-button" onClick={()=>setShowProductForm(false)}><X size={18}/></button></div><div className="form-grid"><label className="field-label">Nama produk<input required value={productForm.name} onChange={e=>setProductForm({...productForm,name:e.target.value})}/></label><label className="field-label">SKU (opsional)<input value={productForm.sku} onChange={e=>setProductForm({...productForm,sku:e.target.value})}/></label><label className="field-label">Input manual / Barcode (opsional)<input value={productForm.barcode} onChange={e=>setProductForm({...productForm,barcode:e.target.value})}/></label><label className="field-label">Kategori<select value={productForm.category_id} onChange={e=>setProductForm({...productForm,category_id:e.target.value})}><option value="">Tanpa kategori</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="field-label">Harga modal<input type="number" min="0" required value={productForm.cost_price} onChange={e=>setProductForm({...productForm,cost_price:e.target.value})}/></label><label className="field-label">Harga jual<input type="number" min="0" required value={productForm.selling_price} onChange={e=>setProductForm({...productForm,selling_price:e.target.value})}/></label><label className="field-label">Stok minimum<input type="number" min="0" required value={productForm.min_stock} onChange={e=>setProductForm({...productForm,min_stock:e.target.value})}/></label><label className="field-label">Stok awal<input type="number" min="0" required value={productForm.opening_stock} onChange={e=>setProductForm({...productForm,opening_stock:e.target.value})}/></label></div><button className="primary-action full-action" disabled={busy}>{busy?'Menyimpan…':'Simpan produk'}</button></form></div>}
+    {showProductForm&&<div className="modal-backdrop"><form className="modal-card modal-large" onSubmit={createProduct}><div className="modal-heading"><div><h2>Tambah produk</h2><p>Produk baru akan otomatis dibuatkan catatan stok.</p></div><button type="button" className="icon-button" onClick={()=>setShowProductForm(false)}><X size={18}/></button></div><div className="form-grid"><label className="field-label">Nama produk<input required value={productForm.name} onChange={e=>setProductForm({...productForm,name:e.target.value})}/></label><label className="field-label">SKU (opsional)<input value={productForm.sku} onChange={e=>setProductForm({...productForm,sku:e.target.value})}/></label><label className="field-label">Input manual / Barcode (opsional)<input value={productForm.barcode} onChange={e=>setProductForm({...productForm,barcode:e.target.value})}/></label><label className="field-label">Kategori<select value={productForm.category_id} onChange={e=>setProductForm({...productForm,category_id:e.target.value})}><option value="">Tanpa kategori</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="field-label">Harga modal<input type="number" min="0" required value={productForm.cost_price} onChange={e=>setProductForm({...productForm,cost_price:e.target.value})}/></label><label className="field-label">Harga jual<input type="number" min="0" required value={productForm.selling_price} onChange={e=>setProductForm({...productForm,selling_price:e.target.value})}/></label><label className="field-label">Stok minimum<input type="number" min="0" required value={productForm.min_stock} onChange={e=>setProductForm({...productForm,min_stock:e.target.value})}/></label><label className="field-label">Stok awal<input type="number" min="0" required value={productForm.opening_stock} onChange={e=>setProductForm({...productForm,opening_stock:e.target.value})}/></label></div><div className="field-label"><span>Apakah produk memiliki variasi atau topping?</span><div className="variant-toggle"><button type="button" className={!hasVariants?'selected':''} onClick={()=>setHasVariants(false)}>Tidak</button><button type="button" className={hasVariants?'selected':''} onClick={()=>setHasVariants(true)}>Ya, ada</button></div></div>{hasVariants&&<div className="variant-editor"><div className="variant-editor-heading"><strong>Variasi / topping</strong><small>Tambahkan nama, harga tambahan, dan keterangan.</small></div>{variantDrafts.map((v,i)=><div className="variant-draft" key={i}><label className="field-label">Nama variasi / topping<input required value={v.name} onChange={e=>setVariantDrafts(rows=>rows.map((r,j)=>j===i?{...r,name:e.target.value}:r))} placeholder="Contoh: Keju ekstra"/></label><label className="field-label">Tambahan harga<input type="number" min="0" required value={v.extra_price} onChange={e=>setVariantDrafts(rows=>rows.map((r,j)=>j===i?{...r,extra_price:e.target.value}:r))}/></label><label className="field-label variant-description">Keterangan<input value={v.description} onChange={e=>setVariantDrafts(rows=>rows.map((r,j)=>j===i?{...r,description:e.target.value}:r))} placeholder="Contoh: Tambahan keju cheddar"/></label>{variantDrafts.length>1&&<button type="button" className="text-action" onClick={()=>setVariantDrafts(rows=>rows.filter((_,j)=>j!==i))}>Hapus variasi</button>}</div>)}<button type="button" className="secondary-action" onClick={()=>setVariantDrafts(rows=>[...rows,{name:'',extra_price:'0',description:''}])}><Plus size={14}/> Tambah variasi</button></div>}<button className="primary-action full-action" disabled={busy}>{busy?'Menyimpan…':'Simpan produk'}</button></form></div>}
+
+    {variantProduct&&<div className="modal-backdrop"><div className="modal-card"><div className="modal-heading"><div><h2>Pilih variasi / topping</h2><p>{variantProduct.name} • harga dasar {money(Number(variantProduct.selling_price))}</p></div><button type="button" className="icon-button" onClick={()=>setVariantProduct(null)}><X size={18}/></button></div><div className="variant-options">{(variantProduct.product_variants||[]).filter(v=>v.is_active).map(v=><button type="button" key={v.id} className={selectedVariantId===v.id?'variant-option selected':'variant-option'} onClick={()=>setSelectedVariantId(v.id)}><span><strong>{v.name}</strong>{v.description&&<small>{v.description}</small>}</span><b>{v.extra_price>0?'+'+money(Number(v.extra_price)):'Tanpa tambahan'}</b></button>)}</div><div className="change-preview"><span>Harga akhir</span><strong>{money(Number(variantProduct.selling_price)+Number((variantProduct.product_variants||[]).find(v=>v.id===selectedVariantId)?.extra_price||0))}</strong></div><button type="button" className="primary-action full-action" onClick={confirmVariant}>Tambahkan ke keranjang</button></div></div>}
 
     {stockTarget&&<div className="modal-backdrop"><form className="modal-card" onSubmit={adjustStock}><div className="modal-heading"><div><h2>Penyesuaian stok</h2><p>{stockTarget.name} • stok saat ini {stockOf(stockTarget)}</p></div><button type="button" className="icon-button" onClick={()=>setStockTarget(null)}><X size={18}/></button></div><label className="field-label">Perubahan stok (+ tambah, − kurangi)<input type="number" step="1" required value={stockDelta} onChange={e=>setStockDelta(e.target.value)} placeholder="Contoh: 10 atau -2"/></label><button className="primary-action full-action" disabled={busy}>Simpan penyesuaian</button></form></div>}
 
