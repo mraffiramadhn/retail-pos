@@ -40,10 +40,59 @@ const stockOf = (p: Product) => {
 }
 const base = Capacitor.isNativePlatform() ? '' : '/pos'
 const todayStart = () => { const d = new Date(); d.setHours(0,0,0,0); return d.toISOString() }
+const APP_VERSION = import.meta.env.VITE_APP_VERSION || '0.2.0'
+type AvailableAppUpdate = { tag: string; notes: string; apkUrl: string }
+const compareVersions = (left: string, right: string) => {
+  const a = left.replace(/^v/i, '').split('.').map(part => Number(part) || 0)
+  const b = right.replace(/^v/i, '').split('.').map(part => Number(part) || 0)
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const difference = (a[i] || 0) - (b[i] || 0)
+    if (difference !== 0) return difference
+  }
+  return 0
+}
+
 
 export default function App() {
   const [theme, setTheme] = useState<'dark'|'light'>(() => (localStorage.getItem('retail-pos-theme') as 'dark'|'light') || 'dark')
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('retail-pos-theme', theme) }, [theme])
+  const [availableUpdate, setAvailableUpdate] = useState<AvailableAppUpdate | null>(null)
+  useEffect(() => {
+    let active = true
+    const cacheKey = 'retail-pos-github-release-cache'
+    const checkForUpdate = async () => {
+      try {
+        const cached = localStorage.getItem(cacheKey)
+        if (cached) {
+          const parsed = JSON.parse(cached) as { checkedAt:number; release:any }
+          if (Date.now() - parsed.checkedAt < 6 * 60 * 60 * 1000) {
+            const release = parsed.release
+            const apk = release.assets?.find((asset:any) => String(asset.name).toLowerCase().endsWith('.apk'))
+            if (apk && compareVersions(release.tag_name, APP_VERSION) > 0 && active) {
+              setAvailableUpdate({tag:release.tag_name,notes:release.body || 'Versi terbaru Retail POS tersedia.',apkUrl:apk.browser_download_url})
+            }
+            return
+          }
+        }
+        const response = await fetch('https://api.github.com/repos/mraffiramadhn/retail-pos/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store',
+        })
+        if (!response.ok) return
+        const release = await response.json()
+        localStorage.setItem(cacheKey, JSON.stringify({checkedAt:Date.now(),release}))
+        const apk = release.assets?.find((asset:any) => String(asset.name).toLowerCase().endsWith('.apk'))
+        if (active && apk && compareVersions(release.tag_name, APP_VERSION) > 0) {
+          setAvailableUpdate({tag:release.tag_name,notes:release.body || 'Versi terbaru Retail POS tersedia.',apkUrl:apk.browser_download_url})
+        }
+      } catch {
+        // Update checks are best-effort; they must never block POS operations.
+      }
+    }
+    void checkForUpdate()
+    return () => { active = false }
+  }, [])
+
   const [user, setUser] = useState<Profile | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [page, setPage] = useState<'dashboard'|'kasir'|'produk'|'transaksi'|'laporan'|'pengaturan'>('kasir')
@@ -486,6 +535,10 @@ export default function App() {
         <div className="page-heading"><div><div className="eyebrow">RETAIL POINT OF SALE</div><h1>{pageTitle}</h1><p>{page==='kasir'?'Pilih produk, atur jumlah, lalu selesaikan pembayaran.':page==='produk'?'Kelola katalog, kategori, dan ketersediaan stok.':page==='transaksi'?'Riwayat transaksi yang tercatat di database.':page==='laporan'?'Ringkasan penjualan berdasarkan transaksi tersimpan.':'Pantau aktivitas dan kondisi operasional toko.'}</p></div><div className="date-pill"><span className="live-dot"/> {isAdmin?'Administrator':'Kasir'} aktif <b>•</b> {storeName}</div></div>
         {error && <div className="inline-notice" style={{marginBottom:14}}>{error}</div>}
         {notice && <div className="app-notice"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
+        {availableUpdate && <div className="app-update-banner">
+          <div className="app-update-copy"><strong>Update tersedia: {availableUpdate.tag}</strong><span>Versi saat ini v{APP_VERSION}. Versi baru siap dipasang melalui GitHub Releases.</span></div>
+          <a className="app-update-button" href={availableUpdate.apkUrl} target="_blank" rel="noreferrer">Unduh update <FileDown size={15}/></a>
+        </div>}
         {loading && <div className="loading-line">Memuat data dari Supabase…</div>}
 
         {page==='dashboard' && <div className="dashboard-grid">
