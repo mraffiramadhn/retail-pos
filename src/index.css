@@ -359,7 +359,7 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 .success-heading p{font-size:11px;color:#667078;line-height:1.5}
 .success-code{display:grid;gap:5px;text-align:center;padding:13px;margin:15px 0;border:1px dashed #9bbab4;border-radius:9px;background:#d8e7e4}
 .success-code span{font-size:10px;color:#52616a}
-.success-code strong{font-size:22px;letter-spacing:1px;color:#303841}
+.success-code strong{font-size:22px;letter-spacing:1px;color:#303841!important;opacity:1!important;-webkit-text-fill-color:#303841!important}
 .success-code a{font-size:10px;color:#2F4A63;text-decoration:underline}
 .success-items{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid #d5cec2}
 .success-item,.success-totals>div{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#52616a}
