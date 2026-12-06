@@ -72,7 +72,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       script.addEventListener('load', onLoad)
       script.addEventListener('error', onError)
       // A shared script may have completed loading before this screen attached its listener.
-      if (script.dataset.loaded === 'true' || script.readyState === 'complete') renderWidget()
+      if (script.dataset.loaded === 'true') renderWidget()
       const markLoaded = () => { script!.dataset.loaded = 'true'; renderWidget() }
       script.addEventListener('load', markLoaded)
       return () => {
