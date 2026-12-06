@@ -1787,3 +1787,57 @@ img,svg,canvas,video { max-width:100%; }
   border-color:#76ABAE !important;
   color:#18343A !important;
 }
+
+
+/* Correct product form scrolling: scroll the whole overlay, never float the save button. */
+.product-form-backdrop {
+  position:fixed !important;
+  inset:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  height:100dvh !important;
+  max-height:100dvh !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  padding:14px 14px calc(150px + env(safe-area-inset-bottom)) !important;
+  box-sizing:border-box !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch;
+}
+.product-form-modal {
+  flex:0 0 auto !important;
+  width:min(100%,620px) !important;
+  max-height:none !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:0 auto !important;
+  overflow:visible !important;
+  padding:20px !important;
+  box-sizing:border-box !important;
+}
+.product-form-modal > .full-action {
+  position:static !important;
+  inset:auto !important;
+  z-index:auto !important;
+  display:block !important;
+  margin:18px 0 0 !important;
+  box-shadow:none !important;
+}
+@media(max-width:600px) {
+  .product-form-backdrop {
+    padding:8px 8px calc(140px + env(safe-area-inset-bottom)) !important;
+  }
+  .product-form-modal {
+    width:100% !important;
+    max-height:none !important;
+    padding:16px !important;
+  }
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .product-form-backdrop {
+    padding:6px 10px calc(130px + env(safe-area-inset-bottom)) !important;
+  }
+  .product-form-modal { max-height:none !important; }
+}
