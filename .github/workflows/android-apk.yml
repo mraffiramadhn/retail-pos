@@ -104,23 +104,26 @@ jobs:
           ./gradlew processDebugMainManifest
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          import xml.etree.ElementTree as ET
 
+          android = "{http://schemas.android.com/apk/res/android}"
           manifests = list(Path("app/build/intermediates").rglob("AndroidManifest.xml"))
           merged = []
           for path in manifests:
               if "merged_manifest" in str(path) or "merged_manifests" in str(path):
-                  content = path.read_text(errors="ignore")
-                  if "android.permission.ACCESS_FINE_LOCATION" in content:
-                      merged.append((path, content))
+                  root = ET.parse(path).getroot()
+                  permissions = [
+                      node for node in root.findall("uses-permission")
+                      if node.get(android + "name") == "android.permission.ACCESS_FINE_LOCATION"
+                  ]
+                  if permissions:
+                      merged.append((path, permissions))
           if not merged:
               raise SystemExit("Merged app manifest does not contain ACCESS_FINE_LOCATION")
-          for path, content in merged:
-              match = re.search(r'<uses-permission[^>]*android:name=["\\']android\\.permission\\.ACCESS_FINE_LOCATION["\\'][^>]*/?>', content)
-              if not match:
-                  raise SystemExit(f"Could not validate ACCESS_FINE_LOCATION declaration in {path}")
-              if "maxSdkVersion" in match.group(0):
-                  raise SystemExit(f"ACCESS_FINE_LOCATION is still limited by maxSdkVersion in {path}: {match.group(0)}")
+          for path, permissions in merged:
+              for permission in permissions:
+                  if android + "maxSdkVersion" in permission.attrib:
+                      raise SystemExit(f"ACCESS_FINE_LOCATION is still limited by maxSdkVersion in {path}")
           print("Verified: merged app manifest declares ACCESS_FINE_LOCATION without maxSdkVersion")
           PY
       - name: Build debug APK
