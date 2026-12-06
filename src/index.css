@@ -224,3 +224,21 @@ button { min-height: 36px; }
   .dashboard-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .wide-panel { grid-column: 1 / -1; }
 }
+
+
+/* Mobile bottom navigation: both nav groups become one aligned row */
+@media (max-width: 760px) {
+  .sidebar { display:flex !important; flex-direction:row !important; align-items:stretch !important; justify-content:space-evenly !important; gap:2px !important; }
+  .sidebar > .side-nav { display:contents !important; }
+  .sidebar > .nav-label { display:none !important; }
+  .sidebar > .side-nav > .nav-item {
+    display:flex !important; flex:1 1 0 !important; width:auto !important; min-width:0 !important;
+    height:54px !important; margin:0 !important; padding:5px 1px !important;
+    flex-direction:column !important; align-items:center !important; justify-content:center !important;
+    gap:4px !important; font-size:9px !important; line-height:1.15 !important;
+    text-align:center !important; white-space:normal !important; overflow:hidden !important;
+  }
+  .sidebar > .side-nav > .nav-item svg { display:block !important; flex:0 0 19px !important; width:19px !important; height:19px !important; }
+  .sidebar > .side-nav > .nav-item.active { font-size:9px !important; }
+  .sidebar > .side-nav > .nav-item .nav-indicator { display:none !important; }
+}
