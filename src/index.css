@@ -1054,3 +1054,33 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 .daily-sales-summary strong { font-size:18px; color:var(--text,#EFE8DD); }
 .daily-sales-table { min-width:540px; }
 @media(max-width:560px) { .daily-sales-summary { grid-template-columns:1fr; } .daily-sales-panel .panel-title { align-items:flex-start; flex-direction:column; } .daily-sales-panel .panel-title button { width:100%; justify-content:center; } }
+
+
+/* GitHub Releases in-app update notice */
+.app-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent, #76abaf);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent, #76abaf) 11%, var(--panel, #18212b));
+}
+.app-update-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.app-update-copy strong { color: var(--text, #f2f5f7); font-size: 14px; }
+.app-update-copy span { color: var(--muted, #aab4bf); font-size: 12px; line-height: 1.5; }
+.app-update-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: 0 0 auto; padding: 9px 12px; border-radius: 9px;
+  background: var(--accent, #76abaf); color: #10202a; text-decoration: none;
+  font-size: 12px; font-weight: 800;
+}
+.theme-light .app-update-banner { background: #f1f7f7; border-color: #76abaf; }
+.theme-light .app-update-copy strong { color: #18232b; }
+.theme-light .app-update-copy span { color: #4c5a64; }
+@media (max-width: 620px) {
+  .app-update-banner { align-items: stretch; flex-direction: column; }
+  .app-update-button { width: 100%; box-sizing: border-box; }
+}
