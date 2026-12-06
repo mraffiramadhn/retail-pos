@@ -10,7 +10,7 @@ import {
   ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer, Settings, Store, FileDown, Save,
 } from 'lucide-react'
 import { jsPDF } from 'jspdf'
-import { Directory, Filesystem } from '@capacitor/filesystem'
+import { FileSharer } from '@capgo/capacitor-file-sharer'
 import { supabase } from './lib/supabase'
 import { PrinterSettings } from './components/PrinterSettings'
 import { getSavedPrinter, printSaleReceipt, type PrinterConfig } from './lib/receiptPrinter'
@@ -97,18 +97,15 @@ export default function App() {
   }
 
   async function savePdfToDownloads(doc: jsPDF, filename: string) {
-    if (Capacitor.isNativePlatform()) {
-      const base64 = String(doc.output('datauristring')).split(',')[1]
-      if (!base64) throw new Error('PDF tidak dapat dikonversi untuk disimpan.')
-      try {
-        await Filesystem.writeFile({ path: 'Download/' + filename, data: base64, directory: Directory.ExternalStorage, recursive: true })
-        return 'PDF tersimpan di folder Download/' + filename
-      } catch (e) {
-        throw new Error('Gagal menyimpan PDF ke folder Download. Periksa izin penyimpanan aplikasi lalu coba lagi. ' + (e instanceof Error ? e.message : ''))
-      }
-    }
-    doc.save(filename)
-    return 'PDF berhasil diunduh melalui browser.'
+    const dataUrl = String(doc.output('datauristring'))
+    if (!dataUrl.startsWith('data:application/pdf;base64,')) throw new Error('PDF tidak dapat dikonversi untuk disimpan.')
+    await FileSharer.save({
+      filename,
+      contentType:'application/pdf',
+      base64Data:dataUrl,
+      android:{saveDirectory:'downloads'},
+    })
+    return Capacitor.isNativePlatform() ? 'PDF berhasil disimpan ke folder Download/' + filename : 'PDF berhasil diunduh melalui browser.'
   }
 
   async function exportReportPdf() {
