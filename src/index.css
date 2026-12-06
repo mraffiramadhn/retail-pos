@@ -2256,3 +2256,43 @@ img,svg,canvas,video { max-width:100%; }
   border: 1px solid #405767 !important;
   box-shadow: none !important;
 }
+
+
+/* Smooth page-to-page transitions and active navigator feedback. */
+.app-shell .page-content.page-transition {
+  animation: ramaspace-page-enter 260ms cubic-bezier(.2,.75,.25,1) both;
+  will-change: opacity, transform;
+}
+@keyframes ramaspace-page-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.app-shell .sidebar .nav-item {
+  transition:
+    background-color 220ms ease,
+    color 180ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 180ms ease;
+}
+.app-shell .sidebar .nav-item:active {
+  transform: scale(.97);
+}
+.app-shell .sidebar .nav-item.active {
+  box-shadow: 0 5px 14px rgba(0,0,0,.14);
+}
+.app-shell .sidebar .nav-item svg {
+  transition: color 180ms ease, transform 220ms cubic-bezier(.2,.75,.25,1);
+}
+.app-shell .sidebar .nav-item.active svg {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .page-content.page-transition {
+    animation: none !important;
+  }
+  .app-shell .sidebar .nav-item,
+  .app-shell .sidebar .nav-item svg {
+    transition: none !important;
+  }
+}
