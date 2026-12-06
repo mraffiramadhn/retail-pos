@@ -1336,3 +1336,28 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
   border-color:var(--ui-accent) !important;
   box-shadow:0 0 0 2px rgba(118,171,174,.16);
 }
+
+
+/* Customer name field mirrors the cashier identity card dimensions and spacing. */
+:root[data-theme] .app-shell .customer-name-card {
+  display:flex !important; flex-direction:column !important; gap:5px !important;
+  margin:8px 15px 8px !important; padding:8px 10px 9px !important;
+  min-height:52px; box-sizing:border-box;
+  border:1px solid var(--ui-border) !important; border-radius:7px !important;
+  background:var(--ui-surface-raised) !important;
+}
+:root[data-theme] .app-shell .customer-name-label {
+  display:flex !important; align-items:center; gap:6px; margin:0 !important; padding:0 !important;
+  color:var(--ui-muted) !important; font:600 9px/1.2 Manrope,Inter,system-ui,sans-serif !important;
+}
+:root[data-theme] .app-shell .customer-name-label span {
+  color:var(--ui-muted) !important; font:400 8px/1.2 Manrope,Inter,system-ui,sans-serif !important; opacity:.85;
+}
+:root[data-theme] .app-shell .customer-name-card input {
+  display:block !important; width:100% !important; min-width:0 !important; height:23px !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important;
+  outline:none !important; box-shadow:none !important; background:transparent !important;
+  color:var(--ui-text) !important; font:600 10px/1.3 Manrope,Inter,system-ui,sans-serif !important;
+}
+:root[data-theme] .app-shell .customer-name-card input::placeholder { color:var(--ui-muted) !important; opacity:.78; font-weight:400; }
+:root[data-theme] .app-shell .customer-name-card:focus-within { border-color:var(--ui-accent) !important; box-shadow:0 0 0 2px rgba(118,171,174,.14); }
