@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { Sun, Moon } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 
 type AuthMode = 'login' | 'register'
 
-const POS_BASE_PATH = '/pos'
+const POS_BASE_PATH = Capacitor.isNativePlatform() ? '' : '/pos'
 const PRODUCTION_ORIGIN = 'https://murrdhn.web.id'
 
 export default function AuthPage({ mode }: { mode: AuthMode }) {
