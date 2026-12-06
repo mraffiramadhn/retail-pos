@@ -48,7 +48,7 @@ create function public.checkout_sale(p_sale_id uuid,p_payment_method text,p_amou
 returns table(sale_id uuid,receipt_number text,transaction_code text,subtotal numeric,total_amount numeric,change_due numeric)
 language sql set search_path to ''
 as $function$ select * from private.checkout_sale(p_sale_id,p_payment_method,p_amount_received); $function$;
-grant execute on function public.checkout_sale(uuid,text,numeric) to authenticated;
+revoke all on function private.checkout_sale(uuid,text,numeric) from public,anon;\ngrant execute on function private.checkout_sale(uuid,text,numeric) to authenticated;\nrevoke all on function public.checkout_sale(uuid,text,numeric) from public,anon;\ngrant execute on function public.checkout_sale(uuid,text,numeric) to authenticated;
 create or replace function public.get_public_transaction(p_code text)
 returns jsonb language sql stable security definer set search_path to ''
 as $function$
