@@ -1084,3 +1084,135 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
   .app-update-banner { align-items: stretch; flex-direction: column; }
   .app-update-button { width: 100%; box-sizing: border-box; }
 }
+
+
+/* FINAL UI SYSTEM — clear text hierarchy and unmistakable action buttons */
+:root[data-theme="dark"] {
+  --ui-bg: #303841;
+  --ui-surface: #2F4A63;
+  --ui-surface-raised: #263746;
+  --ui-text: #F1EEE7;
+  --ui-muted: #C2CDD2;
+  --ui-border: #526779;
+  --ui-accent: #76ABAE;
+  --ui-accent-text: #182F35;
+  --ui-danger: #B85C62;
+  --ui-danger-text: #FFFFFF;
+}
+:root[data-theme="light"] {
+  --ui-bg: #EFE8DD;
+  --ui-surface: #EBEBD8;
+  --ui-surface-raised: #F8F5EE;
+  --ui-text: #303841;
+  --ui-muted: #52616A;
+  --ui-border: #C9CFCB;
+  --ui-accent: #76ABAE;
+  --ui-accent-text: #18343A;
+  --ui-danger: #A9444C;
+  --ui-danger-text: #FFFFFF;
+}
+
+/* Explicit text hierarchy: never use pure white/black for ordinary app copy. */
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] .auth-shell,
+:root[data-theme="dark"] .transaction-page { color:var(--ui-text) !important; }
+:root[data-theme="light"] .app-shell,
+:root[data-theme="light"] .auth-shell,
+:root[data-theme="light"] .transaction-page { color:var(--ui-text) !important; }
+
+:root[data-theme="dark"] .app-shell :where(h1,h2,h3,h4,strong,b,label,.data-table td,.breadcrumbs strong,.top-user,.product-info>strong,.line-detail>strong,.line-total strong,.cart-summary strong,.stat-card>strong,.settings-card-heading h2),
+:root[data-theme="dark"] .modal-card :where(h1,h2,h3,h4,strong,b,label) { color:var(--ui-text) !important; }
+:root[data-theme="light"] .app-shell :where(h1,h2,h3,h4,strong,b,label,.data-table td,.breadcrumbs strong,.top-user,.product-info>strong,.line-detail>strong,.line-total strong,.cart-summary strong,.stat-card>strong,.settings-card-heading h2),
+:root[data-theme="light"] .modal-card :where(h1,h2,h3,h4,strong,b,label) { color:var(--ui-text) !important; }
+
+:root[data-theme="dark"] .app-shell :where(p,small,.muted-text,.page-heading p,.breadcrumbs,.catalog-meta span,.product-info>span,.product-footer small,.cart-header p,.customer-select span,.line-detail>span,.empty-cart span,.catalog-footnote,.checkout-hint,.loading-line,.data-table th,.data-table td small,.modal-heading p,.change-preview,.settings-card-footer .muted-text,.auth-intro,.auth-switch,.auth-footnote),
+:root[data-theme="dark"] .modal-card :where(p,small) { color:var(--ui-muted) !important; }
+:root[data-theme="light"] .app-shell :where(p,small,.muted-text,.page-heading p,.breadcrumbs,.catalog-meta span,.product-info>span,.product-footer small,.cart-header p,.customer-select span,.line-detail>span,.empty-cart span,.catalog-footnote,.checkout-hint,.loading-line,.data-table th,.data-table td small,.modal-heading p,.change-preview,.settings-card-footer .muted-text,.auth-intro,.auth-switch,.auth-footnote),
+:root[data-theme="light"] .modal-card :where(p,small) { color:var(--ui-muted) !important; }
+
+/* Light and dark surfaces keep matching readable foregrounds. */
+:root[data-theme="dark"] .app-shell :where(.catalog-panel,.cart-panel,.stat-card,.wide-panel,.modal-card,.auth-card,.transaction-panel) { color:var(--ui-text); }
+:root[data-theme="light"] .app-shell :where(.catalog-panel,.cart-panel,.stat-card,.wide-panel,.modal-card,.auth-card,.transaction-panel) { color:var(--ui-text); }
+:root[data-theme="dark"] .app-shell :where(input,select,textarea),
+:root[data-theme="dark"] .modal-card :where(input,select,textarea) { color:var(--ui-text) !important; background:#1D3044 !important; border-color:var(--ui-border) !important; }
+:root[data-theme="light"] .app-shell :where(input,select,textarea),
+:root[data-theme="light"] .modal-card :where(input,select,textarea) { color:var(--ui-text) !important; background:#FFFDF8 !important; border-color:var(--ui-border) !important; }
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder { color:#AEBCC5 !important; opacity:1; }
+:root[data-theme="light"] input::placeholder,:root[data-theme="light"] textarea::placeholder { color:#68747B !important; opacity:1; }
+
+/* Primary = filled teal; secondary = quiet outline; danger = red. */
+:root[data-theme] .app-shell .primary-action,
+:root[data-theme] .app-shell .checkout-button,
+:root[data-theme] .auth-form button,
+:root[data-theme] .transaction-button,
+:root[data-theme] .auth-nav a:last-child {
+  background:var(--ui-accent) !important;
+  border:1px solid var(--ui-accent) !important;
+  color:var(--ui-accent-text) !important;
+  font-weight:800 !important;
+  box-shadow:0 1px 2px rgba(0,0,0,.12);
+}
+:root[data-theme] .app-shell .secondary-action,
+:root[data-theme] .printer-actions .secondary-action {
+  background:transparent !important;
+  border:1px solid var(--ui-border) !important;
+  color:var(--ui-text) !important;
+  font-weight:700 !important;
+}
+:root[data-theme] .app-shell .text-action,
+:root[data-theme] .app-shell .panel-title>button {
+  background:transparent !important;
+  border:1px solid transparent !important;
+  color:var(--ui-accent) !important;
+  font-weight:700 !important;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+:root[data-theme] .app-shell .icon-button,
+:root[data-theme] .app-shell .clear-button {
+  background:transparent !important;
+  border:1px solid transparent !important;
+  color:var(--ui-muted) !important;
+}
+:root[data-theme] .app-shell .category-chip,
+:root[data-theme] .app-shell .variant-toggle button,
+:root[data-theme] .app-shell .variant-option,
+:root[data-theme] .app-shell .printer-paper-options button {
+  background:var(--ui-surface-raised) !important;
+  border:1px solid var(--ui-border) !important;
+  color:var(--ui-text) !important;
+}
+:root[data-theme] .app-shell .category-chip.selected,
+:root[data-theme] .app-shell .variant-toggle button.selected,
+:root[data-theme] .app-shell .variant-option.selected,
+:root[data-theme] .app-shell .printer-paper-options button.active {
+  background:var(--ui-accent) !important;
+  border-color:var(--ui-accent) !important;
+  color:var(--ui-accent-text) !important;
+  box-shadow:inset 0 0 0 1px rgba(24,52,58,.12);
+}
+:root[data-theme] .app-shell .quick-add {
+  background:var(--ui-accent) !important;
+  border:1px solid var(--ui-accent) !important;
+  color:var(--ui-accent-text) !important;
+  opacity:1;
+}
+:root[data-theme] .app-shell button:focus-visible,
+:root[data-theme] .app-shell a:focus-visible,
+:root[data-theme] .auth-shell button:focus-visible,
+:root[data-theme] .auth-shell a:focus-visible {
+  outline:3px solid var(--ui-accent) !important;
+  outline-offset:3px !important;
+}
+:root[data-theme] .app-shell button:not(:disabled):hover,
+:root[data-theme] .app-shell a:hover { filter:brightness(1.06); }
+:root[data-theme] .app-shell button:disabled { opacity:.48 !important; filter:saturate(.45); }
+:root[data-theme] .app-shell .status-good { background:#D8E7E4 !important; color:#24564E !important; border-color:#9FC4BB !important; }
+:root[data-theme] .app-shell .inline-notice { background:#F4E8D7 !important; color:#704A25 !important; border:1px solid #D9B98F !important; }
+:root[data-theme="dark"] .app-shell .status-good { background:#24483F !important; color:#C8E9DC !important; border-color:#477A6A !important; }
+:root[data-theme="dark"] .app-shell .inline-notice { background:#493B2C !important; color:#F2D4A8 !important; border-color:#826746 !important; }
+:root[data-theme="light"] .sidebar :where(.brand-lockup strong,.brand-lockup span,.profile-copy strong,.profile-copy span,.nav-item) { color:#EFE8DD !important; }
+:root[data-theme="light"] .sidebar .nav-item.active { background:#76ABAE !important; color:#18343A !important; }
+:root[data-theme="light"] .sidebar .nav-item.active svg { color:#18343A !important; }
+:root[data-theme="dark"] .sidebar .nav-item.active { background:#76ABAE !important; color:#18343A !important; }
+:root[data-theme="dark"] .sidebar .nav-item.active svg { color:#18343A !important; }
