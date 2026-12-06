@@ -67,7 +67,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       if (captchaWidgetId.current && window.turnstile) window.turnstile.remove(captchaWidgetId.current)
       captchaWidgetId.current = null
     }
-  }, [theme]);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
