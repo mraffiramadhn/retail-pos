@@ -35,20 +35,29 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const captchaWidgetId = useRef<string | null>(null)
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) return
     let cancelled = false
     const renderWidget = () => {
       if (cancelled || !window.turnstile || !captchaContainer.current || captchaWidgetId.current) return
-      captchaWidgetId.current = window.turnstile.render(captchaContainer.current, {
-        sitekey: '0x4AAAAAAGi07q70VpvkcDTf',
-        theme: theme,
-        callback: (token: string) => { setCaptchaToken(token); setCaptchaReady(true) },
-        'expired-callback': () => { setCaptchaToken(''); setCaptchaReady(false) },
-        'error-callback': () => { setCaptchaToken(''); setCaptchaReady(false) },
-      })
+      try {
+        captchaWidgetId.current = window.turnstile.render(captchaContainer.current, {
+          sitekey: '0x4AAAAAAGi07q70VpvkcDTf',
+          theme,
+          callback: (token: string) => { setCaptchaToken(token); setCaptchaReady(true); setError('') },
+          'expired-callback': () => { setCaptchaToken(''); setCaptchaReady(false) },
+          'error-callback': () => {
+            setCaptchaToken('')
+            setCaptchaReady(false)
+            setError('Verifikasi keamanan gagal. Periksa koneksi internet lalu coba lagi.')
+          },
+        })
+      } catch {
+        setError('Widget verifikasi gagal ditampilkan. Muat ulang halaman dan coba lagi.')
+      }
     }
-    if (window.turnstile) renderWidget()
-    else {
+
+    if (window.turnstile) {
+      renderWidget()
+    } else {
       let script = document.querySelector<HTMLScriptElement>('script[data-turnstile-script]')
       if (!script) {
         script = document.createElement('script')
@@ -58,16 +67,28 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         script.dataset.turnstileScript = 'true'
         document.head.appendChild(script)
       }
-      script.addEventListener('load', renderWidget)
-      script.addEventListener('error', () => setError('Widget verifikasi gagal dimuat. Periksa koneksi lalu muat ulang halaman.'))
-      return () => { cancelled = true; script?.removeEventListener('load', renderWidget) }
+      const onLoad = () => renderWidget()
+      const onError = () => setError('Widget verifikasi gagal dimuat. Periksa koneksi lalu muat ulang halaman.')
+      script.addEventListener('load', onLoad)
+      script.addEventListener('error', onError)
+      // A shared script may have completed loading before this screen attached its listener.
+      if (script.dataset.loaded === 'true' || script.readyState === 'complete') renderWidget()
+      const markLoaded = () => { script!.dataset.loaded = 'true'; renderWidget() }
+      script.addEventListener('load', markLoaded)
+      return () => {
+        cancelled = true
+        script?.removeEventListener('load', onLoad)
+        script?.removeEventListener('load', markLoaded)
+        script?.removeEventListener('error', onError)
+      }
     }
+
     return () => {
       cancelled = true
       if (captchaWidgetId.current && window.turnstile) window.turnstile.remove(captchaWidgetId.current)
       captchaWidgetId.current = null
     }
-  }, []);
+  }, [theme]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -77,7 +98,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       setError('Konfigurasi Supabase belum tersedia. Atur VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY pada environment deployment.')
       return
     }
-    if (!Capacitor.isNativePlatform() && !captchaToken) {
+    if (!captchaToken) {
       setError('Selesaikan verifikasi manusia terlebih dahulu.')
       return
     }
@@ -127,8 +148,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           {isRegister && <label>Nama lengkap<input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="Nama lengkap" /></label>}
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="nama@email.com" /></label>
           <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} minLength={8} required placeholder="Minimal 8 karakter" /></label>
-          {!Capacitor.isNativePlatform() && <div className="auth-captcha"><div ref={captchaContainer} /><small>Verifikasi keamanan Cloudflare Turnstile</small></div>}
-          <button type="submit" disabled={loading || (!Capacitor.isNativePlatform() && !captchaReady)}>{loading ? 'Memproses...' : isRegister ? 'Daftar akun' : 'Masuk'}</button>
+          <div className="auth-captcha"><div ref={captchaContainer} /><small>Verifikasi keamanan Cloudflare Turnstile</small></div>
+          <button type="submit" disabled={loading || !captchaReady}>{loading ? 'Memproses...' : isRegister ? 'Daftar akun' : 'Masuk'}</button>
         </form>
         {error && <div className="auth-alert error" role="alert">{error}</div>}
         {message && <div className="auth-alert success" role="status">{message}</div>}
