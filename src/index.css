@@ -1578,3 +1578,63 @@ img,svg,canvas,video { max-width:100%; }
   .sidebar .nav-item,.sidebar .nav-item.active { width:74px !important; height:48px !important; flex-direction:column !important; gap:2px !important; font-size:8px !important; }
   .sidebar .nav-item svg { flex-basis:16px !important; width:16px !important; height:16px !important; }
 }
+
+
+/* Keep the product-save action reachable above the floating navigation. */
+:root { --pos-product-modal-nav-gap:112px; }
+.modal-backdrop:has(> .modal-card.modal-large) {
+  z-index:90 !important;
+  align-items:start !important;
+  justify-items:center !important;
+  padding:20px 18px calc(var(--pos-product-modal-nav-gap) + env(safe-area-inset-bottom)) !important;
+  overflow-y:auto !important;
+}
+.modal-card.modal-large {
+  width:min(100%,620px) !important;
+  max-height:calc(100dvh - var(--pos-product-modal-nav-gap) - 40px - env(safe-area-inset-bottom)) !important;
+  min-height:0 !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  scroll-padding-bottom:16px;
+}
+.modal-card.modal-large > .full-action {
+  position:sticky !important;
+  bottom:0 !important;
+  z-index:4 !important;
+  flex:0 0 auto !important;
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  min-height:48px !important;
+  margin-top:16px !important;
+  margin-bottom:0 !important;
+  box-shadow:0 -12px 18px var(--modal-sticky-shadow, #263746) !important;
+}
+:root[data-theme="dark"] .modal-card.modal-large > .full-action {
+  --modal-sticky-shadow:#263746;
+}
+:root[data-theme="light"] .modal-card.modal-large > .full-action {
+  --modal-sticky-shadow:#F7F4ED;
+}
+@media (max-width:600px) {
+  :root { --pos-product-modal-nav-gap:98px; }
+  .modal-backdrop:has(> .modal-card.modal-large) {
+    padding:10px 8px calc(var(--pos-product-modal-nav-gap) + env(safe-area-inset-bottom)) !important;
+  }
+  .modal-card.modal-large {
+    width:100% !important;
+    max-height:calc(100dvh - var(--pos-product-modal-nav-gap) - 20px - env(safe-area-inset-bottom)) !important;
+    padding:16px !important;
+  }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  :root { --pos-product-modal-nav-gap:90px; }
+  .modal-backdrop:has(> .modal-card.modal-large) {
+    padding-top:8px !important;
+    padding-bottom:calc(var(--pos-product-modal-nav-gap) + env(safe-area-inset-bottom)) !important;
+  }
+  .modal-card.modal-large {
+    max-height:calc(100dvh - var(--pos-product-modal-nav-gap) - 16px - env(safe-area-inset-bottom)) !important;
+  }
+}
