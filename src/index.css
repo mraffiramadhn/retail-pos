@@ -2184,3 +2184,42 @@ img,svg,canvas,video { max-width:100%; }
   fill: none !important;
   background: transparent !important;
 }
+
+
+/* Definitive active-page pill: override legacy transparent nav resets. */
+.app-shell.theme-dark .sidebar .side-nav > button.nav-item.active,
+.app-shell.theme-dark .sidebar .side-nav > button.nav-item.active:hover,
+.app-shell.theme-dark .sidebar .side-nav > button.nav-item.active:focus,
+.app-shell.theme-dark .sidebar .side-nav > button.nav-item.active:focus-visible {
+  background: #2F4A63 !important;
+  background-color: #2F4A63 !important;
+  background-image: none !important;
+  border: 1px solid #76ABAE !important;
+  border-radius: 999px !important;
+  color: #EFE8DD !important;
+  box-shadow: 0 0 0 2px rgba(118,171,174,.16), inset 0 1px 0 rgba(255,255,255,.10) !important;
+  opacity: 1 !important;
+}
+.app-shell.theme-light .sidebar .side-nav > button.nav-item.active,
+.app-shell.theme-light .sidebar .side-nav > button.nav-item.active:hover,
+.app-shell.theme-light .sidebar .side-nav > button.nav-item.active:focus,
+.app-shell.theme-light .sidebar .side-nav > button.nav-item.active:focus-visible {
+  background: #D5E4DF !important;
+  background-color: #D5E4DF !important;
+  background-image: none !important;
+  border: 1px solid #76ABAE !important;
+  border-radius: 999px !important;
+  color: #263F43 !important;
+  box-shadow: 0 0 0 2px rgba(118,171,174,.14) !important;
+  opacity: 1 !important;
+}
+/* Keep the glyph transparent; the rounded highlight belongs to the whole button. */
+.app-shell .sidebar .side-nav > button.nav-item.active > svg,
+.app-shell .sidebar .side-nav > button.nav-item.active > svg * {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: currentColor !important;
+  stroke: currentColor !important;
+  fill: none !important;
+}
