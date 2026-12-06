@@ -519,7 +519,7 @@ export default function App() {
   const todaySales = sales.filter(s => s.status === 'completed' && new Date(s.created_at) >= new Date(todayStart()))
   const todayRevenue = todaySales.reduce((n,s) => n + Number(s.total_amount || 0),0)
   const lowStock = products.filter(p => p.is_active && stockOf(p) <= Number(p.min_stock))
-  const pageTitle = ({dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Stok',transaksi:'Transaksi',laporan:'Laporan',pengaturan:'Pengaturan Aplikasi'} as const)[page]
+  const pageTitle = ({dashboard:'Dashboard',kasir:'Cashier',produk:'Product',transaksi:'Trx',laporan:'Report',pengaturan:'Settings'} as const)[page]
 
   return <main className={'app-shell ' + (theme === 'light' ? 'theme-light' : 'theme-dark')}>
     <aside className="sidebar">
@@ -529,12 +529,12 @@ export default function App() {
       <nav className="side-nav">
         <button className={'nav-item '+(page==='dashboard'?'active':'')} onClick={()=>setPage('dashboard')}><LayoutDashboard size={18}/>Dashboard</button>
         <button className={'nav-item '+(page==='kasir'?'active':'')} onClick={()=>setPage('kasir')}><ShoppingCart size={18}/>Cashier</button>
-        <button className={'nav-item '+(page==='produk'?'active':'')} onClick={()=>setPage('produk')}><Archive size={18}/>Products & Stock</button>
-        <button className={'nav-item '+(page==='transaksi'?'active':'')} onClick={()=>setPage('transaksi')}><ClipboardList size={18}/>Transactions</button>
+        <button className={'nav-item '+(page==='produk'?'active':'')} onClick={()=>setPage('produk')}><Archive size={18}/>Product</button>
+        <button className={'nav-item '+(page==='transaksi'?'active':'')} onClick={()=>setPage('transaksi')}><ClipboardList size={18}/>Trx</button>
       </nav>
       <div className="nav-label management-label">PENGELOLAAN</div>
       <nav className="side-nav">
-        <button className={'nav-item '+(page==='laporan'?'active':'')} onClick={()=>setPage('laporan')}><BarChart3 size={18}/>Reports</button>
+        <button className={'nav-item '+(page==='laporan'?'active':'')} onClick={()=>setPage('laporan')}><BarChart3 size={18}/>Report</button>
         <button className={'nav-item '+(page==='pengaturan'?'active':'')} onClick={()=>setPage('pengaturan')}><Settings size={18}/>Settings</button>
       </nav>
       <div className="sidebar-bottom">
