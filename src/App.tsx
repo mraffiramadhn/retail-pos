@@ -6,7 +6,7 @@ import type { FormEvent } from 'react'
 import {
   Archive, BarChart3, Check, ChevronDown, CircleHelp, ClipboardList,
   LayoutDashboard, LogOut, Minus, Plus, Search,
-  ShoppingBag, ShoppingCart, Trash2, X, RefreshCw,
+  ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -34,6 +34,8 @@ const base = '/pos'
 const todayStart = () => { const d = new Date(); d.setHours(0,0,0,0); return d.toISOString() }
 
 export default function App() {
+  const [theme, setTheme] = useState<'dark'|'light'>(() => (localStorage.getItem('retail-pos-theme') as 'dark'|'light') || 'dark')
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('retail-pos-theme', theme) }, [theme])
   const [user, setUser] = useState<Profile | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [page, setPage] = useState<'dashboard'|'kasir'|'produk'|'transaksi'|'laporan'>('kasir')
@@ -279,7 +281,7 @@ export default function App() {
   const lowStock = products.filter(p => p.is_active && stockOf(p) <= Number(p.min_stock))
   const pageTitle = ({dashboard:'Dashboard',kasir:'Kasir',produk:'Produk & Stok',transaksi:'Transaksi',laporan:'Laporan'} as const)[page]
 
-  return <main className="app-shell">
+  return <main className={'app-shell ' + (theme === 'light' ? 'theme-light' : 'theme-dark')}>
     <aside className="sidebar">
       <div className="brand-lockup"><div className="brand-mark">R</div><div><strong>RamaSpace</strong><span>RETAIL SYSTEM</span></div></div>
       <div className="store-switcher"><div className="store-icon"><ShoppingBag size={17}/></div><div className="store-copy"><strong>Toko Utama</strong><span>Single outlet</span></div><ChevronDown size={16} className="muted-icon"/></div>
@@ -298,7 +300,7 @@ export default function App() {
       </div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="topbar-actions"><span className="demo-chip"><span/> LIVE DATABASE</span><button className="icon-button" onClick={loadData} title="Muat ulang"><RefreshCw size={17}/></button><button className="icon-button" aria-label="Bantuan"><CircleHelp size={19}/></button><div className="topbar-divider"/><div className="top-user"><div className="avatar small">{user.full_name.slice(0,1).toUpperCase()}</div><span>{user.full_name}</span></div></div></header>
+      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="topbar-actions"><button className="icon-button theme-toggle" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'} aria-label={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><span className="demo-chip"><span/> LIVE DATABASE</span><button className="icon-button" onClick={loadData} title="Muat ulang"><RefreshCw size={17}/></button><button className="icon-button" aria-label="Bantuan"><CircleHelp size={19}/></button><div className="topbar-divider"/><div className="top-user"><div className="avatar small">{user.full_name.slice(0,1).toUpperCase()}</div><span>{user.full_name}</span></div></div></header>
       <div className="page-content">
         <div className="page-heading"><div><div className="eyebrow">RETAIL POINT OF SALE</div><h1>{pageTitle}</h1><p>{page==='kasir'?'Pilih produk, atur jumlah, lalu selesaikan pembayaran.':page==='produk'?'Kelola katalog, kategori, dan ketersediaan stok.':page==='transaksi'?'Riwayat transaksi yang tercatat di database.':page==='laporan'?'Ringkasan penjualan berdasarkan transaksi tersimpan.':'Pantau aktivitas dan kondisi operasional toko.'}</p></div><div className="date-pill"><span className="live-dot"/> {isAdmin?'Administrator':'Kasir'} aktif <b>•</b> Toko Utama</div></div>
         {error && <div className="inline-notice" style={{marginBottom:14}}>{error}</div>}
