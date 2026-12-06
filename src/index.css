@@ -1270,3 +1270,21 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 :root[data-theme] .app-shell .variant-options .variant-option.selected :where(span,strong,small,b) {
   color:#FFFFFF !important;
 }
+
+
+/* Checkout amount follows the POS numeric typography, not the button label typography. */
+:root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child {
+  display:inline-flex !important;
+  align-items:center;
+  gap:6px;
+  font-family:Manrope,Inter,system-ui,sans-serif !important;
+  font-size:12px !important;
+  font-weight:800 !important;
+  font-variant-numeric:tabular-nums lining-nums;
+  letter-spacing:.1px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+:root[data-theme] .app-shell .cart-summary .checkout-button > span:last-child svg {
+  flex:0 0 auto;
+}
