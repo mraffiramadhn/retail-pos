@@ -499,3 +499,82 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 .auth-theme-toggle{position:fixed;top:20px;right:22px;z-index:20;width:42px;height:42px;border:1px solid #34445b;border-radius:10px;background:#15243a;color:#dbe7e8;display:grid;place-items:center}
 .theme-toggle{width:36px;height:36px;border:1px solid #34445b;border-radius:9px;background:#15243a;color:#dbe7e8;display:grid;place-items:center}
 :root[data-theme="light"] .theme-toggle{background:#F7F4ED;border-color:#d8d3c8;color:#2F4A63}
+
+
+/* Retail POS — official charcoal, blue and muted-burgundy palette */
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  color: #EFE8DD;
+  background: #303841;
+}
+:root:not([data-theme="light"]) body,
+:root:not([data-theme="light"]) .app-shell,
+:root:not([data-theme="light"]) .main-area { background: #303841; color: #EFE8DD; }
+:root:not([data-theme="light"]) .sidebar,
+:root:not([data-theme="light"]) .topbar { background: #263746; border-color: #40515d; }
+:root:not([data-theme="light"]) .catalog-panel,
+:root:not([data-theme="light"]) .cart-panel,
+:root:not([data-theme="light"]) .stat-card,
+:root:not([data-theme="light"]) .wide-panel,
+:root:not([data-theme="light"]) .modal-card,
+:root:not([data-theme="light"]) .auth-card { background: #2F4A63; border-color: #526779; color: #EFE8DD; }
+:root:not([data-theme="light"]) .search-box,
+:root:not([data-theme="light"]) .filter-button,
+:root:not([data-theme="light"]) .product-card,
+:root:not([data-theme="light"]) .customer-select,
+:root:not([data-theme="light"]) .field-label input,
+:root:not([data-theme="light"]) .field-label select,
+:root:not([data-theme="light"]) .auth-form input,
+:root:not([data-theme="light"]) .secondary-action { background: #263746; border-color: #52616a; color: #EFE8DD; }
+:root:not([data-theme="light"]) h1,
+:root:not([data-theme="light"]) h2,
+:root:not([data-theme="light"]) .breadcrumbs strong,
+:root:not([data-theme="light"]) .top-user,
+:root:not([data-theme="light"]) .product-info>strong,
+:root:not([data-theme="light"]) .cart-header h2,
+:root:not([data-theme="light"]) .panel-title h2,
+:root:not([data-theme="light"]) .stat-card>strong,
+:root:not([data-theme="light"]) .data-table td strong { color: #EFE8DD; }
+:root:not([data-theme="light"]) .page-heading p,
+:root:not([data-theme="light"]) .muted-text,
+:root:not([data-theme="light"]) .breadcrumbs,
+:root:not([data-theme="light"]) .product-info>span,
+:root:not([data-theme="light"]) .stat-card>span,
+:root:not([data-theme="light"]) .stat-card>small,
+:root:not([data-theme="light"]) .auth-intro,
+:root:not([data-theme="light"]) .auth-form label { color: #B5BEC4; }
+:root:not([data-theme="light"]) .category-chip.selected,
+:root:not([data-theme="light"]) .nav-item.active { background: #895451; border-color: #895451; color: #EFE8DD; }
+:root:not([data-theme="light"]) .nav-item.active svg { color: #EFE8DD; }
+:root:not([data-theme="light"]) .nav-indicator { background: #895451; }
+:root:not([data-theme="light"]) .checkout-button,
+:root:not([data-theme="light"]) .primary-action,
+:root:not([data-theme="light"]) .auth-form button,
+:root:not([data-theme="light"]) .auth-nav a:last-child,
+:root:not([data-theme="light"]) .transaction-button { background: #895451; border-color: #895451; color: #EFE8DD; }
+:root:not([data-theme="light"]) .panel-title>button,
+:root:not([data-theme="light"]) .text-action,
+:root:not([data-theme="light"]) .auth-switch a,
+:root:not([data-theme="light"]) .transaction-table-link { color: #d6aaa6; }
+:root:not([data-theme="light"]) .cart-summary .grand-total strong,
+:root:not([data-theme="light"]) .payment-total { color: #d6aaa6; }
+:root:not([data-theme="light"]) .data-table th { background: #263746; color: #B5BEC4; border-color: #52616a; }
+:root:not([data-theme="light"]) .data-table td { color: #EFE8DD; border-color: #40515d; }
+:root:not([data-theme="light"]) .modal-card input,
+:root:not([data-theme="light"]) .modal-card select { background: #263746; border-color: #52616a; color: #EFE8DD; }
+:root:not([data-theme="light"]) .auth-shell { background: radial-gradient(ellipse at top, #2F4A63 0%, #303841 65%); }
+:root:not([data-theme="light"]) .auth-theme-toggle,
+:root:not([data-theme="light"]) .theme-toggle { background: #263746; border-color: #52616a; color: #EFE8DD; }
+:root[data-theme="light"] .category-chip.selected,
+:root[data-theme="light"] .nav-item.active,
+:root[data-theme="light"] .checkout-button,
+:root[data-theme="light"] .primary-action,
+:root[data-theme="light"] .auth-form button,
+:root[data-theme="light"] .auth-nav a:last-child,
+:root[data-theme="light"] .transaction-button { background: #895451; border-color: #895451; color: #EFE8DD; }
+:root[data-theme="light"] .nav-item.active svg,
+:root[data-theme="light"] .nav-indicator { color: #EFE8DD; background: #895451; }
+:root[data-theme="light"] .panel-title>button,
+:root[data-theme="light"] .text-action,
+:root[data-theme="light"] .auth-switch a,
+:root[data-theme="light"] .transaction-table-link { color: #895451; }
