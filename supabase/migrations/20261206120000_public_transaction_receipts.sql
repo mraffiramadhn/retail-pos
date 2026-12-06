@@ -35,7 +35,7 @@ begin
  if p_payment_method<>'cash' and p_amount_received<>v_total then raise exception 'Non-cash payment amount must equal the total amount' using errcode='22023'; end if;
  insert into public.receipt_counters(business_date,last_number) values(v_date,1) on conflict(business_date) do update set last_number=public.receipt_counters.last_number+1 returning last_number into v_counter;
  v_receipt:='POS-'||to_char(v_date,'YYYYMMDD')||'-'||lpad(v_counter::text,6,'0');
- v_transaction_code:='KPS'||lpad(nextval('public.transaction_code_seq')::text,8,'0');
+ loop v_transaction_code:='KPS'||lpad(floor(random()*100000000)::bigint::text,8,'0'); exit when not exists(select 1 from public.sales s where s.transaction_code=v_transaction_code); end loop;
  update public.sales set subtotal=v_subtotal,discount_amount=0,payment_method=p_payment_method,amount_received=p_amount_received,receipt_number=v_receipt,transaction_code=v_transaction_code,status='completed',updated_at=now() where id=p_sale_id;
  for v_item in select si.product_id,si.quantity from public.sale_items si where si.sale_id=p_sale_id order by si.product_id loop
   insert into public.stock_movements(product_id,movement_type,quantity_delta,reference_type,reference_id,note,created_by)
