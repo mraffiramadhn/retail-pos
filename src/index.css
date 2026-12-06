@@ -1216,3 +1216,45 @@ h1,.page-heading h1,.panel-title h2,.cart-header h2 { color:#303841 !important; 
 :root[data-theme="light"] .sidebar .nav-item.active svg { color:#18343A !important; }
 :root[data-theme="dark"] .sidebar .nav-item.active { background:#76ABAE !important; color:#18343A !important; }
 :root[data-theme="dark"] .sidebar .nav-item.active svg { color:#18343A !important; }
+
+
+/* Notices and validation popups: calm theme-matched surfaces with readable type */
+:root[data-theme="dark"] .app-shell .app-notice,
+:root[data-theme="dark"] .app-shell .inline-notice,
+:root[data-theme="dark"] .modal-card .inline-notice {
+  background:#263F4B !important;
+  border:1px solid #527A7D !important;
+  color:#F0F3EC !important;
+  font-size:13px !important;
+  font-weight:650 !important;
+  line-height:1.55 !important;
+  letter-spacing:.05px;
+  border-radius:9px !important;
+  padding:12px 14px !important;
+  box-shadow:0 3px 10px rgba(0,0,0,.12);
+}
+:root[data-theme="light"] .app-shell .app-notice,
+:root[data-theme="light"] .app-shell .inline-notice,
+:root[data-theme="light"] .modal-card .inline-notice {
+  background:#DDE9E5 !important;
+  border:1px solid #A9C8C2 !important;
+  color:#263F43 !important;
+  font-size:13px !important;
+  font-weight:700 !important;
+  line-height:1.55 !important;
+  letter-spacing:.05px;
+  border-radius:9px !important;
+  padding:12px 14px !important;
+  box-shadow:0 2px 8px rgba(48,56,65,.07);
+}
+:root[data-theme] .app-shell .app-notice span { color:inherit !important; }
+:root[data-theme] .app-shell .app-notice button {
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  border-radius:7px !important;
+  background:rgba(118,171,174,.22) !important;
+  color:inherit !important;
+}
+:root[data-theme] .app-shell .app-notice button:hover { background:rgba(118,171,174,.38) !important; }
+:root[data-theme] .app-shell .inline-notice { margin-top:8px; }
