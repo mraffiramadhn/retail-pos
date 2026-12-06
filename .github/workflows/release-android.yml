@@ -65,7 +65,7 @@ jobs:
           if "DownloadSaverPlugin" not in source:
               source = source.replace(
                   "public class MainActivity extends BridgeActivity {",
-                  "public class MainActivity extends BridgeActivity {\\n    @Override\\n    public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(DownloadSaverPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }"
+                  "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(DownloadSaverPlugin.class);\n        super.onCreate(savedInstanceState);\n    }"
               )
               path.write_text(source)
           PY
@@ -145,8 +145,8 @@ jobs:
           source = path.read_text()
           version_code = os.environ["GITHUB_RUN_NUMBER"]
           version_name = os.environ["APP_VERSION"]
-          source, count_code = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", source, count=1)
-          source, count_name = re.subn(r'versionName\\s+"[^"]+"', f'versionName "{version_name}"', source, count=1)
+          source, count_code = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", source, count=1)
+          source, count_name = re.subn(r'versionName\s+"[^"]+"', f'versionName "{version_name}"', source, count=1)
           if not count_code or not count_name:
               raise SystemExit("Could not set Android versionCode/versionName in generated build.gradle")
           signing = """
@@ -160,9 +160,9 @@ jobs:
               }
           """
           if "signingConfigs {" not in source:
-              source = source.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+              source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
           if "signingConfig signingConfigs.release" not in source:
-              source = source.replace("        release {", "        release {\\n            signingConfig signingConfigs.release", 1)
+              source = source.replace("        release {", "        release {\n            signingConfig signingConfigs.release", 1)
           path.write_text(source)
           PY
           echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
