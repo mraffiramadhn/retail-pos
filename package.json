@@ -19,7 +19,7 @@
     "@capacitor/core": "^7.0.0",
     "@nosslabs/bluetooth-classic": "^1.2.0",
     "jspdf": "^3.0.2",
-    "@capacitor/filesystem": "^7.0.1"
+    "@capgo/capacitor-file-sharer": "^7.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",
