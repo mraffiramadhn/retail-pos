@@ -11,7 +11,7 @@ Tablet-first point-of-sale starter for a single-outlet general retail store.
 
 ## Current status
 
-The current screen is an interactive UI prototype with sample products and a local cart. **It does not yet save sales, change stock, authenticate users, or connect to the database.** Checkout is intentionally disabled until the database schema, row-level security, and atomic checkout function are implemented and tested.
+The current screen is an interactive UI prototype with sample products and a local cart. Email registration and login pages are available at `/register` and `/login`. The POS workspace is still a prototype: it does not yet save sales, change stock, or enforce authenticated route protection. Checkout remains disabled until the application is connected to the database and fully tested.
 
 ## Local development
 
@@ -21,7 +21,14 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` when the dedicated POS Supabase configuration is ready. Never put a service-role key in frontend environment variables.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` and in the Cloudflare Pages environment variables. Use only the public publishable/anon key in the browser; never put a service-role or secret key in frontend environment variables.
+
+## Authentication routes
+
+- `/login` — sign in with email and password
+- `/register` — create an account; email verification may be required by Supabase Auth
+
+The Supabase Auth URL configuration must allow the deployed site's origin and the `/login` callback. The owner email is assigned the admin role by the database-side owner allowlist after registration; other new accounts receive the cashier role.
 
 ## Product decisions
 
@@ -32,7 +39,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` when the de
 - No tax
 - PCS / piece as the only unit
 - Stock cannot go below zero
-- Dedicated `pos_*` database objects to avoid collisions with other apps
+- Dedicated POS database objects to avoid collisions with other apps
 
 ## Planned implementation
 
