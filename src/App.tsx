@@ -200,14 +200,16 @@ export default function App() {
     if (!supabase || !isAdmin) return
     setBusy(true); setNotice('')
     try {
+      const validVariants = hasVariants ? variantDrafts.map(v => ({name:v.name.trim(),extra_price:Number(v.extra_price),description:v.description.trim() || null})).filter(v => v.name) : []
+      if (hasVariants && (!validVariants.length || validVariants.length !== variantDrafts.length || validVariants.some(v => !Number.isFinite(v.extra_price) || v.extra_price < 0))) {
+        throw new Error('Lengkapi nama variasi dan pastikan tambahan harga tidak negatif.')
+      }
       const { data, error: insertError } = await supabase.from('products').insert({
         name:productForm.name.trim(), sku:productForm.sku.trim() || null, barcode:productForm.barcode.trim() || null,
         category_id:productForm.category_id || null, unit:'piece', cost_price:Number(productForm.cost_price),
         selling_price:Number(productForm.selling_price), min_stock:Number(productForm.min_stock), is_active:true,
       }).select('id').single()
       if (insertError) throw insertError
-      const validVariants = hasVariants ? variantDrafts.map(v => ({name:v.name.trim(),extra_price:Number(v.extra_price),description:v.description.trim() || null})).filter(v => v.name) : []
-      if (hasVariants && !validVariants.length) throw new Error('Tambahkan minimal satu variasi atau topping.')
       if (validVariants.length) {
         const { error: variantError } = await supabase.from('product_variants').insert(validVariants.map(v => ({...v,product_id:data.id,is_active:true})))
         if (variantError) {
