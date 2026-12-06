@@ -179,7 +179,7 @@ export default function App() {
       }
       setShowProductForm(false); setProductForm({name:'',sku:'',barcode:'',category_id:'',cost_price:'0',selling_price:'',min_stock:'0',opening_stock:'0'})
       setNotice('Produk berhasil ditambahkan.'); await loadData()
-    } catch(e) { setNotice(e instanceof Error ? e.message : 'Gagal menyimpan produk.') }
+    } catch(e) { const err = e as { message?: string; details?: string; hint?: string; code?: string }; setNotice([err.message || 'Gagal menyimpan produk.', err.code ? `Kode: ${err.code}` : '', err.details || '', err.hint || ''].filter(Boolean).join(' — ')) }
     finally { setBusy(false) }
   }
 
