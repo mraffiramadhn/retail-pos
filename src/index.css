@@ -1841,3 +1841,90 @@ img,svg,canvas,video { max-width:100%; }
   }
   .product-form-modal { max-height:none !important; }
 }
+
+
+/* FINAL THEME FIX — scope colors to the actual React theme classes. */
+.app-shell.theme-dark .variant-editor {
+  background:#263746 !important;
+  border:1px solid #405767 !important;
+  color:#F1EEE7 !important;
+}
+.app-shell.theme-dark .variant-editor-heading strong,
+.app-shell.theme-dark .variant-editor .field-label {
+  color:#F1EEE7 !important;
+}
+.app-shell.theme-dark .variant-editor-heading small { color:#B9C7C9 !important; }
+.app-shell.theme-dark .variant-draft { background:transparent !important; border-top:1px solid #405767 !important; }
+.app-shell.theme-dark .variant-editor input {
+  background:#1C2541 !important;
+  border:1px solid #526779 !important;
+  color:#F1EEE7 !important;
+}
+.app-shell.theme-dark .variant-editor input::placeholder { color:#AEBBC4 !important; }
+.app-shell.theme-dark .variant-toggle button {
+  background:#1C2541 !important;
+  border:1px solid #526779 !important;
+  color:#F1EEE7 !important;
+}
+.app-shell.theme-dark .variant-toggle button.selected {
+  background:#76ABAE !important; border-color:#76ABAE !important; color:#18343A !important;
+}
+.app-shell.theme-light .variant-editor {
+  background:#EBEBD8 !important;
+  border:1px solid #D5CEC2 !important;
+  color:#303841 !important;
+}
+.app-shell.theme-light .variant-editor-heading strong,
+.app-shell.theme-light .variant-editor .field-label { color:#303841 !important; }
+.app-shell.theme-light .variant-editor-heading small { color:#667078 !important; }
+.app-shell.theme-light .variant-draft { background:transparent !important; border-top:1px solid #D5CEC2 !important; }
+.app-shell.theme-light .variant-editor input {
+  background:#EFE8DD !important;
+  border:1px solid #C9CFCB !important;
+  color:#303841 !important;
+}
+.app-shell.theme-light .variant-editor input::placeholder { color:#737D81 !important; }
+.app-shell.theme-light .variant-toggle button {
+  background:#EFE8DD !important;
+  border:1px solid #C9CFCB !important;
+  color:#303841 !important;
+}
+.app-shell.theme-light .variant-toggle button.selected {
+  background:#76ABAE !important; border-color:#76ABAE !important; color:#18343A !important;
+}
+
+/* Floating navigation capsule: palette-aware surface; no tile behind selected icon. */
+.app-shell.theme-dark .sidebar {
+  background:#1C2541 !important;
+  border:1px solid #40516A !important;
+  box-shadow:0 12px 34px rgba(5,12,24,.42), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+.app-shell.theme-light .sidebar {
+  background:rgba(235,235,216,.97) !important;
+  border:1px solid #C9CFCB !important;
+  box-shadow:0 10px 30px rgba(48,56,65,.18), inset 0 1px 0 rgba(255,255,255,.7) !important;
+}
+.app-shell .sidebar .nav-item,
+.app-shell .sidebar .nav-item.active,
+.app-shell .sidebar .nav-item:hover,
+.app-shell .sidebar .nav-item:focus,
+.app-shell .sidebar .nav-item:focus-visible {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  outline:none !important;
+}
+.app-shell.theme-dark .sidebar .nav-item { color:#C7D2D7 !important; }
+.app-shell.theme-dark .sidebar .nav-item svg { color:#C7D2D7 !important; background:transparent !important; }
+.app-shell.theme-dark .sidebar .nav-item.active,
+.app-shell.theme-dark .sidebar .nav-item.active svg { color:#76ABAE !important; }
+.app-shell.theme-light .sidebar .nav-item { color:#52616A !important; }
+.app-shell.theme-light .sidebar .nav-item svg { color:#52616A !important; background:transparent !important; }
+.app-shell.theme-light .sidebar .nav-item.active,
+.app-shell.theme-light .sidebar .nav-item.active svg { color:#2F4A63 !important; }
+.app-shell .sidebar .nav-item svg { background:transparent !important; fill:none !important; }
+.app-shell .sidebar .nav-item .nav-indicator { display:none !important; background:transparent !important; }
+.app-shell .sidebar .nav-item:focus-visible {
+  outline:2px solid #76ABAE !important;
+  outline-offset:2px !important;
+}
