@@ -1638,3 +1638,34 @@ img,svg,canvas,video { max-width:100%; }
     max-height:calc(100dvh - var(--pos-product-modal-nav-gap) - 16px - env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Navigation active state: remove the colored tile behind the icon/label. */
+.sidebar .nav-item,
+.sidebar .nav-item.active,
+.sidebar .nav-item.active:hover,
+.sidebar .nav-item:focus,
+.sidebar .nav-item:focus-visible {
+  background:transparent !important;
+  box-shadow:none !important;
+  outline:none !important;
+  border-color:transparent !important;
+}
+.sidebar .nav-item.active {
+  color:#76ABAE !important;
+}
+.sidebar .nav-item.active svg {
+  color:#76ABAE !important;
+  stroke:currentColor !important;
+}
+.sidebar .nav-item:not(.active) {
+  color:#D6E0E2 !important;
+}
+.sidebar .nav-item:not(.active) svg {
+  color:inherit !important;
+  stroke:currentColor !important;
+}
+.sidebar .nav-item:focus-visible {
+  outline:2px solid rgba(118,171,174,.65) !important;
+  outline-offset:2px !important;
+}
