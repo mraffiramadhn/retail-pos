@@ -10,6 +10,7 @@ import {
   ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer, Settings, Store, FileDown, Save,
 } from 'lucide-react'
 import { jsPDF } from 'jspdf'
+import { Directory, Filesystem } from '@capacitor/filesystem'
 import { supabase } from './lib/supabase'
 import { PrinterSettings } from './components/PrinterSettings'
 import { getSavedPrinter, printSaleReceipt, type PrinterConfig } from './lib/receiptPrinter'
@@ -25,6 +26,7 @@ type Product = {
 }
 type Category = { id: string; name: string }
 type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
+type DailyProductSale = { name: string; variant: string; quantity: number; unitPrice: number; subtotal: number }
 type CompletedSale = { transaction_code: string; receipt_number: string; completed_at: string; total: number; received: number; change: number; payment_method: string; items: CartLine[] }
 type CartLine = { product: Product; variant: ProductVariant | null; quantity: number }
 const cartLineKey = (line: CartLine) => line.product.id + ':' + (line.variant?.id || 'base')
@@ -75,6 +77,9 @@ export default function App() {
   const [reportStart, setReportStart] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [reportEnd, setReportEnd] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [exportingPdf, setExportingPdf] = useState(false)
+  const [dailyProductSales, setDailyProductSales] = useState<DailyProductSale[]>([])
+  const [dailySalesLoading, setDailySalesLoading] = useState(false)
+  const [exportingDailyPdf, setExportingDailyPdf] = useState(false)
 
   function saveStoreSettings() {
     const name = storeName.trim() || 'Toko Utama'
@@ -89,6 +94,21 @@ export default function App() {
     }
     setStoreName(name)
     setNotice('Identitas toko berhasil disimpan di perangkat ini.')
+  }
+
+  async function savePdfToDownloads(doc: jsPDF, filename: string) {
+    if (Capacitor.isNativePlatform()) {
+      const base64 = String(doc.output('datauristring')).split(',')[1]
+      if (!base64) throw new Error('PDF tidak dapat dikonversi untuk disimpan.')
+      try {
+        await Filesystem.writeFile({ path: 'Download/' + filename, data: base64, directory: Directory.ExternalStorage, recursive: true })
+        return 'PDF tersimpan di folder Download/' + filename
+      } catch (e) {
+        throw new Error('Gagal menyimpan PDF ke folder Download. Periksa izin penyimpanan aplikasi lalu coba lagi. ' + (e instanceof Error ? e.message : ''))
+      }
+    }
+    doc.save(filename)
+    return 'PDF berhasil diunduh melalui browser.'
   }
 
   async function exportReportPdf() {
@@ -134,10 +154,80 @@ export default function App() {
       })
       const pageCount=doc.getNumberOfPages()
       for(let p=1;p<=pageCount;p++){doc.setPage(p);doc.setFontSize(8);doc.text('Diekspor: '+new Date().toLocaleString('id-ID')+'  |  Halaman '+p+'/'+pageCount,pageWidth-14,pageHeight-7,{align:'right'})}
-      doc.save('Laporan-Penjualan-'+reportStart+'-sd-'+reportEnd+'.pdf')
-      setNotice('PDF laporan berhasil dibuat ('+rows.length+' transaksi).')
+      const savedMessage = await savePdfToDownloads(doc,'Laporan-Penjualan-'+reportStart+'-sd-'+reportEnd+'.pdf')
+      setNotice(savedMessage+' ('+rows.length+' transaksi).')
     } catch(e) { setNotice(e instanceof Error?e.message:'Gagal membuat PDF laporan.') }
     finally { setExportingPdf(false) }
+  }
+
+  async function loadTodayProductSales() {
+    if (!supabase) return
+    setDailySalesLoading(true)
+    try {
+      const start = new Date(); start.setHours(0,0,0,0)
+      const end = new Date(start); end.setDate(end.getDate()+1)
+      const {data:saleRows,error:salesError} = await supabase.from('sales').select('id')
+        .eq('status','completed').gte('created_at',start.toISOString()).lt('created_at',end.toISOString())
+      if (salesError) throw salesError
+      const saleIds = (saleRows || []).map(row => row.id)
+      if (!saleIds.length) { setDailyProductSales([]); return }
+      const {data:itemRows,error:itemError} = await supabase.from('sale_items')
+        .select('product_name_snapshot,variant_name_snapshot,quantity,unit_price')
+        .in('sale_id',saleIds)
+      if (itemError) throw itemError
+      const grouped = new Map<string,DailyProductSale>()
+      for (const item of itemRows || []) {
+        const name = String(item.product_name_snapshot || 'Produk')
+        const variant = String(item.variant_name_snapshot || '')
+        const unitPrice = Number(item.unit_price || 0)
+        const key = name+'|'+variant+'|'+unitPrice
+        const quantity = Number(item.quantity || 0)
+        const current = grouped.get(key) || {name,variant,quantity:0,unitPrice,subtotal:0}
+        current.quantity += quantity
+        current.subtotal += quantity*unitPrice
+        grouped.set(key,current)
+      }
+      setDailyProductSales(Array.from(grouped.values()).sort((a,b)=>a.name.localeCompare(b.name,'id')))
+    } catch (e) {
+      setNotice(e instanceof Error ? 'Gagal memuat penjualan barang hari ini: '+e.message : 'Gagal memuat penjualan barang hari ini.')
+    } finally { setDailySalesLoading(false) }
+  }
+
+  async function exportDailySalesPdf() {
+    if (!dailyProductSales.length) { setNotice('Belum ada barang terjual hari ini untuk diekspor.'); return }
+    setExportingDailyPdf(true)
+    try {
+      const doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'})
+      const pageWidth=doc.internal.pageSize.getWidth(), pageHeight=doc.internal.pageSize.getHeight()
+      const totalQty=dailyProductSales.reduce((n,row)=>n+row.quantity,0)
+      const totalSales=dailyProductSales.reduce((n,row)=>n+row.subtotal,0)
+      doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(storeName||'Toko Utama',14,17)
+      doc.setFont('helvetica','normal');doc.setFontSize(9)
+      if(storeAddress.trim())doc.text(storeAddress.trim(),14,23)
+      if(storePhone.trim())doc.text('Telp: '+storePhone.trim(),14,28)
+      doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('PENJUALAN BARANG HARI INI',14,39)
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Tanggal: '+new Date().toLocaleDateString('id-ID'),14,45)
+      doc.text('Total kuantitas: '+totalQty+' pcs     Total penjualan: '+money(totalSales),14,51)
+      const cols=[14,100,133,174];let y=63
+      const headers=['Produk','Qty','Harga / pcs','Subtotal']
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setFillColor(232,238,242);doc.rect(12,y-5,pageWidth-24,8,'F')
+      headers.forEach((h,i)=>doc.text(h,cols[i],y));y+=9;doc.setFont('helvetica','normal')
+      dailyProductSales.forEach(row=>{
+        if(y>pageHeight-18){doc.addPage();y=18;doc.setFont('helvetica','bold');headers.forEach((h,i)=>doc.text(h,cols[i],y));y+=9;doc.setFont('helvetica','normal')}
+        const label=row.name+(row.variant?' / '+row.variant:'')
+        doc.text(doc.splitTextToSize(label,82)[0],cols[0],y)
+        doc.text(String(row.quantity)+' pcs',cols[1],y)
+        doc.text(money(row.unitPrice),cols[2],y)
+        doc.text(money(row.subtotal),cols[3],y)
+        doc.setDrawColor(220,225,230);doc.line(12,y+2,pageWidth-12,y+2);y+=8
+      })
+      y+=5;doc.setFont('helvetica','bold');doc.text('TOTAL',cols[0],y);doc.text(String(totalQty)+' pcs',cols[1],y);doc.text(money(totalSales),cols[3],y)
+      const pages=doc.getNumberOfPages();for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Diekspor: '+new Date().toLocaleString('id-ID')+' | Halaman '+p+'/'+pages,pageWidth-14,pageHeight-7,{align:'right'})}
+      const date=new Date().toLocaleDateString('en-CA')
+      const savedMessage=await savePdfToDownloads(doc,'Penjualan-Barang-Harian-'+date+'.pdf')
+      setNotice(savedMessage+' ('+totalQty+' pcs, '+money(totalSales)+').')
+    } catch(e) { setNotice(e instanceof Error?e.message:'Gagal mengekspor PDF penjualan harian.') }
+    finally { setExportingDailyPdf(false) }
   }
 
   const isAdmin = user?.role === 'admin'
@@ -190,7 +280,7 @@ export default function App() {
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
 
-  useEffect(() => { if (user) loadData() }, [user, loadData])
+  useEffect(() => { if (user) { loadData(); loadTodayProductSales() } }, [user, loadData])
 
   async function logout() {
     await supabase?.auth.signOut()
@@ -296,6 +386,7 @@ export default function App() {
       })
       setCart([]); setPayOpen(false); setReceived('')
       await loadData()
+      await loadTodayProductSales()
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'Checkout gagal. Silakan coba lagi.')
     } finally { setBusy(false) }
@@ -391,7 +482,7 @@ export default function App() {
       </div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="topbar-actions"><button className="icon-button theme-toggle" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'} aria-label={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><span className="demo-chip"><span/> LIVE DATABASE</span><button className="icon-button" onClick={loadData} title="Muat ulang"><RefreshCw size={17}/></button><button className="icon-button" aria-label="Bantuan"><CircleHelp size={19}/></button><div className="topbar-divider"/><div className="top-user"><div className="avatar small">{user.full_name.slice(0,1).toUpperCase()}</div><span>{user.full_name}</span></div></div></header>
+      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="topbar-actions"><button className="icon-button theme-toggle" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'} aria-label={theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap'}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><span className="demo-chip"><span/> LIVE DATABASE</span><button className="icon-button" onClick={()=>{loadData();loadTodayProductSales()}} title="Muat ulang"><RefreshCw size={17}/></button><button className="icon-button" aria-label="Bantuan"><CircleHelp size={19}/></button><div className="topbar-divider"/><div className="top-user"><div className="avatar small">{user.full_name.slice(0,1).toUpperCase()}</div><span>{user.full_name}</span></div></div></header>
       <div className="page-content">
         <div className="page-heading"><div><div className="eyebrow">RETAIL POINT OF SALE</div><h1>{pageTitle}</h1><p>{page==='kasir'?'Pilih produk, atur jumlah, lalu selesaikan pembayaran.':page==='produk'?'Kelola katalog, kategori, dan ketersediaan stok.':page==='transaksi'?'Riwayat transaksi yang tercatat di database.':page==='laporan'?'Ringkasan penjualan berdasarkan transaksi tersimpan.':'Pantau aktivitas dan kondisi operasional toko.'}</p></div><div className="date-pill"><span className="live-dot"/> {isAdmin?'Administrator':'Kasir'} aktif <b>•</b> {storeName}</div></div>
         {error && <div className="inline-notice" style={{marginBottom:14}}>{error}</div>}
@@ -404,6 +495,10 @@ export default function App() {
           <div className="stat-card"><span>Perlu restock</span><strong>{lowStock.length}</strong><small>Stok di bawah batas minimum</small></div>
           <div className="stat-card"><span>Transaksi tersimpan</span><strong>{sales.filter(s=>s.status==='completed').length}</strong><small>100 transaksi terbaru</small></div>
           <section className="wide-panel"><div className="panel-title"><h2>Transaksi terbaru</h2><button onClick={()=>setPage('transaksi')}>Lihat semua</button></div><SalesTable rows={sales.slice(0,6)}/></section>
+          <section className="wide-panel daily-sales-panel"><div className="panel-title"><div><h2>Sales of Goods — Hari Ini</h2><p className="muted-text">Daftar produk yang terjual hari ini.</p></div><button className="primary-action" onClick={exportDailySalesPdf} disabled={exportingDailyPdf||!dailyProductSales.length}>{exportingDailyPdf?<RefreshCw className="spin" size={14}/>:<FileDown size={14}/>} {exportingDailyPdf?'Membuat PDF…':'Ekspor PDF'}</button></div>
+            <div className="daily-sales-summary"><div><span>Total kuantitas terjual</span><strong>{dailyProductSales.reduce((n,row)=>n+row.quantity,0)} pcs</strong></div><div><span>Total penjualan harian</span><strong>{money(dailyProductSales.reduce((n,row)=>n+row.subtotal,0))}</strong></div></div>
+            {dailySalesLoading?<p className="muted-text">Memuat barang terjual hari ini…</p>:!dailyProductSales.length?<p className="muted-text">Belum ada produk terjual hari ini.</p>:<div className="table-wrap"><table className="data-table daily-sales-table"><thead><tr><th>Produk</th><th>Qty</th><th>Harga / pcs</th><th>Subtotal</th></tr></thead><tbody>{dailyProductSales.map((row,i)=><tr key={row.name+'-'+row.variant+'-'+i}><td><strong>{row.name}</strong>{row.variant&&<small>{row.variant}</small>}</td><td>{row.quantity} pcs</td><td>{money(row.unitPrice)}</td><td><strong>{money(row.subtotal)}</strong></td></tr>)}</tbody></table></div>}
+          </section>
           <section className="wide-panel"><div className="panel-title"><h2>Stok perlu diperhatikan</h2><button onClick={()=>setPage('produk')}>Kelola stok</button></div>{lowStock.length===0?<p className="muted-text">Tidak ada stok kritis.</p>:lowStock.slice(0,6).map(p=><div className="stock-row" key={p.id}><span>{p.name}</span><b>{stockOf(p)} / min. {p.min_stock}</b></div>)}</section>
         </div>}
 
@@ -496,7 +591,7 @@ export default function App() {
     {stockTarget&&<div className="modal-backdrop"><form className="modal-card" onSubmit={adjustStock}><div className="modal-heading"><div><h2>Penyesuaian stok</h2><p>{stockTarget.name} • stok saat ini {stockOf(stockTarget)}</p></div><button type="button" className="icon-button" onClick={()=>setStockTarget(null)}><X size={18}/></button></div><label className="field-label">Perubahan stok (+ tambah, − kurangi)<input type="number" step="1" required value={stockDelta} onChange={e=>setStockDelta(e.target.value)} placeholder="Contoh: 10 atau -2"/></label><button className="primary-action full-action" disabled={busy}>Simpan penyesuaian</button></form></div>}
 
     {showCategoryForm&&<div className="modal-backdrop"><form className="modal-card" onSubmit={createCategory}><div className="modal-heading"><div><h2>Kategori baru</h2><p>Kelompokkan produk agar mudah dicari.</p></div><button type="button" className="icon-button" onClick={()=>setShowCategoryForm(false)}><X size={18}/></button></div><label className="field-label">Nama kategori<input required value={categoryName} onChange={e=>setCategoryName(e.target.value)} placeholder="Contoh: Minuman"/></label><button className="primary-action full-action" disabled={busy}>Simpan kategori</button></form></div>}
-  {printerSettingsOpen&&<PrinterSettings onClose={()=>setPrinterSettingsOpen(false)} onSaved={config=>{const synced={...config,receipt:{...config.receipt,storeName:storeName.trim()||'Toko Utama'}};localStorage.setItem('retail-pos-bluetooth-printer',JSON.stringify(synced));setPrinterConfig(synced);setPrinterSettingsOpen(false);setNotice('Printer '+config.name+' berhasil disimpan.')}} />}</main>
+  {printerSettingsOpen&&<PrinterSettings storeName={storeName} storeAddress={storeAddress} storePhone={storePhone} onClose={()=>setPrinterSettingsOpen(false)} onSaved={config=>{const synced={...config,receipt:{...config.receipt,storeName:storeName.trim()||'Toko Utama',storeAddress:storeAddress.trim(),storePhone:storePhone.trim()}};localStorage.setItem('retail-pos-bluetooth-printer',JSON.stringify(synced));setPrinterConfig(synced);setPrinterSettingsOpen(false);setNotice('Printer '+config.name+' berhasil disimpan.')}} />}</main>
 }
 
 function SalesTable({rows}:{rows:Sale[]}) {
