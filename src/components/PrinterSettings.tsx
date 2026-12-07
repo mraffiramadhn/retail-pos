@@ -4,14 +4,14 @@ import { Capacitor } from '@capacitor/core'
 import { BluetoothClassic, type BluetoothDevice } from '@nosslabs/bluetooth-classic'
 import { defaultReceiptFormat, getSavedPrinter, getSavedReceiptFormat, printTestReceipt, savePrinter, saveReceiptFormat, type PrinterConfig, type ReceiptFormat } from '../lib/receiptPrinter'
 
-type Props={onClose:()=>void;onSaved:(config:PrinterConfig)=>void;storeName:string;storeAddress:string;storePhone:string}
+type Props={onClose:()=>void;onSaved:(config:PrinterConfig)=>void;onReceiptFormatSaved:(format:ReceiptFormat)=>Promise<void>;storeName:string;storeAddress:string;storePhone:string}
 const toggles:{key:keyof Pick<ReceiptFormat,'showTransactionCode'|'showReceiptNumber'|'showDateTime'|'showCashier'|'showItems'|'showPaymentMethod'|'showPaid'|'showChange'>;label:string}[]=[
  {key:'showTransactionCode',label:'ID transaksi'},{key:'showReceiptNumber',label:'Nomor struk'},
  {key:'showDateTime',label:'Tanggal dan waktu'},{key:'showCashier',label:'Nama kasir'},
  {key:'showItems',label:'Daftar produk dan harga'},{key:'showPaymentMethod',label:'Metode pembayaran'},
  {key:'showPaid',label:'Nominal dibayar'},{key:'showChange',label:'Uang kembalian'}
 ]
-export function PrinterSettings({onClose,onSaved,storeName,storeAddress,storePhone}:Props){
+export function PrinterSettings({onClose,onSaved,onReceiptFormatSaved,storeName,storeAddress,storePhone}:Props){
  const nativeAndroid=Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='android'
  const saved=getSavedPrinter()
  const [devices,setDevices]=useState<BluetoothDevice[]>([])
@@ -41,17 +41,18 @@ export function PrinterSettings({onClose,onSaved,storeName,storeAddress,storePho
   try{await BluetoothClassic.pair({address:device.address});setMessage('Selesaikan pemasangan di pengaturan Bluetooth Android, lalu cari perangkat lagi.')}
   catch(e){setMessage(e instanceof Error?e.message:'Pairing gagal.')}finally{setBusy(false)}
  }
- function saveFormat(){
+ async function saveFormat(){
   const format:ReceiptFormat={...receipt,storeName:storeName.trim()||'Toko Utama',storeAddress:storeAddress.trim(),storePhone:storePhone.trim()}
-  saveReceiptFormat(format)
-  setReceipt(format)
-  setMessage('Format struk berhasil disimpan. Pengaturan printer tidak perlu diubah.')
+  setBusy(true)
+  try{await onReceiptFormatSaved(format);saveReceiptFormat(format);setReceipt(format);setMessage('Format struk berhasil disimpan ke database toko dan tersinkronisasi antarperangkat.')}
+  catch(e){setMessage(e instanceof Error?'Gagal menyimpan format struk: '+e.message:'Gagal menyimpan format struk.')}
+  finally{setBusy(false)}
  }
  async function saveAndTest(){
   if(!selected){setMessage('Pilih printer Bluetooth terlebih dahulu.');return}
   const config:PrinterConfig={name:selected.name||'Printer Thermal',address:selected.address,paperWidth,receipt:{...receipt,storeName:storeName.trim()||'Toko Utama',storeAddress:storeAddress.trim(),storePhone:storePhone.trim()}}
   setBusy(true);setMessage('Mengirim tes cetak…')
-  try{await printTestReceipt(config);savePrinter(config);setMessage('Tes cetak berhasil. Pengaturan printer dan format struk disimpan.');onSaved(config)}
+  try{await printTestReceipt(config);await onReceiptFormatSaved(config.receipt);saveReceiptFormat(config.receipt);savePrinter(config);setMessage('Tes cetak berhasil. Pengaturan printer dan format struk disimpan.');onSaved(config)}
   catch(e){setMessage(e instanceof Error?e.message:'Tes cetak gagal. Periksa printer dan koneksi Bluetooth.')}finally{setBusy(false)}
  }
  return <div className="modal-backdrop printer-backdrop" role="presentation"><section className="modal-card printer-modal" role="dialog" aria-modal="true" aria-labelledby="printer-title">
