@@ -14,7 +14,7 @@ import { jsPDF } from 'jspdf'
 import { registerPlugin } from '@capacitor/core'
 import { supabase } from './lib/supabase'
 import { PrinterSettings } from './components/PrinterSettings'
-import { getSavedPrinter, printSaleReceipt, type PrinterConfig } from './lib/receiptPrinter'
+import { getSavedPrinter, getSavedReceiptFormat, saveReceiptFormat, printSaleReceipt, type PrinterConfig, type ReceiptFormat } from './lib/receiptPrinter'
 
 type Profile = { id: string; full_name: string; role: 'admin' | 'cashier'; is_active: boolean }
 type ProductVariant = { id: string; product_id: string; name: string; extra_price: number; description: string | null; is_active: boolean }
@@ -125,6 +125,7 @@ export default function App() {
   const [showCategoryForm, setShowCategoryForm] = useState(false)
   const [printerSettingsOpen, setPrinterSettingsOpen] = useState(false)
   const [printerConfig, setPrinterConfig] = useState<PrinterConfig | null>(() => getSavedPrinter())
+  const [storeId, setStoreId] = useState<string | null>(null)
   const [storeName, setStoreName] = useState(() => localStorage.getItem('retail-pos-store-name') || 'Toko Utama')
   const [storeAddress, setStoreAddress] = useState(() => localStorage.getItem('retail-pos-store-address') || '')
   const [storePhone, setStorePhone] = useState(() => localStorage.getItem('retail-pos-store-phone') || '')
@@ -135,19 +136,19 @@ export default function App() {
   const [dailySalesLoading, setDailySalesLoading] = useState(false)
   const [exportingDailyPdf, setExportingDailyPdf] = useState(false)
 
-  function saveStoreSettings() {
+  async function saveStoreSettings() {
+    if (!supabase || !storeId) { setNotice('Identitas toko belum berhasil dimuat dari database.'); return }
+    if (user?.role !== 'admin') { setNotice('Hanya admin toko yang dapat mengubah identitas toko.'); return }
     const name = storeName.trim() || 'Toko Utama'
-    localStorage.setItem('retail-pos-store-name', name)
-    localStorage.setItem('retail-pos-store-address', storeAddress.trim())
-    localStorage.setItem('retail-pos-store-phone', storePhone.trim())
+    const address = storeAddress.trim(), phone = storePhone.trim()
+    const {error:saveError} = await supabase.from('store_profiles').update({store_name:name,store_address:address,store_phone:phone}).eq('id',storeId)
+    if (saveError) { setNotice('Gagal menyimpan identitas toko: '+saveError.message); return }
+    const nextFormat:ReceiptFormat = {...getSavedReceiptFormat(),storeName:name,storeAddress:address,storePhone:phone}
+    saveReceiptFormat(nextFormat)
     const savedPrinter = getSavedPrinter()
-    if (savedPrinter) {
-      const next = {...savedPrinter, receipt:{...savedPrinter.receipt, storeName:name, storeAddress:storeAddress.trim(), storePhone:storePhone.trim()}}
-      localStorage.setItem('retail-pos-bluetooth-printer', JSON.stringify(next))
-      setPrinterConfig(next)
-    }
+    if (savedPrinter) { const next = {...savedPrinter,receipt:{...savedPrinter.receipt,storeName:name,storeAddress:address,storePhone:phone}}; localStorage.setItem('retail-pos-bluetooth-printer',JSON.stringify(next)); setPrinterConfig(next) }
     setStoreName(name)
-    setNotice('Identitas toko berhasil disimpan di perangkat ini.')
+    setNotice('Identitas toko berhasil disimpan ke database dan tersinkronisasi antarperangkat.')
   }
 
   async function savePdfToDownloads(doc: jsPDF, filename: string) {
@@ -338,6 +339,22 @@ export default function App() {
           setError('Akun belum aktif atau profil belum tersedia. Pastikan email sudah diverifikasi.')
           return
         }
+        const {data:membership,error:membershipError} = await withTimeout(
+          supabase.from('store_members').select('store_id,store_profiles(id,store_name,store_address,store_phone,receipt_footer,receipt_settings)').eq('user_id',session.user.id).limit(1).maybeSingle(),
+          'Memuat identitas toko',
+        )
+        if (!alive) return
+        if (membershipError || !membership) { setError('Akun belum terhubung ke toko. Hubungi admin toko.'); return }
+        const joined:any = membership.store_profiles
+        const storeProfile = Array.isArray(joined) ? joined[0] : joined
+        if (!storeProfile) { setError('Profil toko tidak ditemukan. Hubungi admin toko.'); return }
+        setStoreId(membership.store_id)
+        const loadedName = storeProfile.store_name || 'Toko Utama'
+        const loadedAddress = storeProfile.store_address || ''
+        const loadedPhone = storeProfile.store_phone || ''
+        setStoreName(loadedName); setStoreAddress(loadedAddress); setStorePhone(loadedPhone)
+        const localFormat = getSavedReceiptFormat()
+        saveReceiptFormat({...localFormat,...(storeProfile.receipt_settings || {}),storeName:loadedName,storeAddress:loadedAddress,storePhone:loadedPhone,footer:storeProfile.receipt_settings?.footer || storeProfile.receipt_footer || localFormat.footer})
         setUser(data as Profile)
       } catch (error) {
         if (alive) setError(error instanceof Error ? error.message : 'Gagal menghubungkan sesi. Muat ulang halaman.')
