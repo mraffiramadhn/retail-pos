@@ -59,3 +59,4 @@ Set `VITE_QRIS_STATIC_PAYLOAD` in the local `.env.local` file and in the Cloudfl
 The POS converts the configured static payload into an amount-specific QRIS payload and renders the resulting QR code. QRIS checkout stays pending until the cashier checks the merchant/acquirer app and explicitly confirms settlement in the POS. This is **manual merchant-side confirmation**, not automatic bank/acquirer webhook verification; do not confirm based only on the customer's success screen. Stock is deducted only after the confirmation RPC succeeds.
 
 The database stores `qris_payload`, `payment_status` (`pending`, `paid`, `failed`), and `paid_at` on `public.sales`. Existing payment-method values are retained for backward compatibility; new checkout defaults to `cash`.
+For Android builds triggered by GitHub Actions, also add the same value as the repository Actions secret `VITE_QRIS_STATIC_PAYLOAD`; both Android workflows pass it into the Vite build.
