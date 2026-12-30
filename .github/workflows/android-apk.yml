@@ -37,6 +37,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_QRIS_STATIC_PAYLOAD: ${{ secrets.VITE_QRIS_STATIC_PAYLOAD }}
       - name: Generate Android project
         run: npx cap add android
       - name: Install Retail-Post launcher icon
