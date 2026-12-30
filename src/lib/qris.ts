@@ -1,17 +1,14 @@
 /**
- * CRC16-CCITT checksum used by EMVCo/QRIS payloads.
- * The calculation follows the CRC16-CCITT algorithm supplied for this integration.
+ * CRC16-CCITT-FALSE checksum used by EMVCo/QRIS payloads.
  */
 export function calculateCRC16(str: string): string {
   let crc = 0xFFFF;
   for (let i = 0; i < str.length; i++) {
     crc ^= str.charCodeAt(i) << 8;
     for (let j = 0; j < 8; j++) {
-      if ((crc & 0x8000) !== 0) {
-        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
-      } else {
-        crc = (crc << 1) & 0xFFFF;
-      }
+      crc = (crc & 0x8000) !== 0
+        ? ((crc << 1) ^ 0x1021) & 0xFFFF
+        : (crc << 1) & 0xFFFF;
     }
   }
   return crc.toString(16).toUpperCase().padStart(4, '0');
@@ -23,9 +20,8 @@ export interface FeeOption {
 }
 
 /**
- * Converts a merchant-provided static QRIS payload into an amount-specific payload.
- * This only creates the EMVCo payload; it does not contact a payment acquirer or
- * independently verify settlement.
+ * Converts a merchant-provided static QRIS payload into an amount-specific
+ * EMVCo payload. This does not contact an acquirer or verify settlement.
  */
 export function generateDynamicQRIS(
   staticQris: string,
@@ -33,14 +29,23 @@ export function generateDynamicQRIS(
   fee?: FeeOption
 ): string {
   const cleanQris = staticQris.trim();
-  if (cleanQris.length < 20) {
+  if (cleanQris.length < 24 || !cleanQris.endsWith(cleanQris.slice(-8))) {
     throw new Error('String QRIS statis tidak valid.');
+  }
+  if (!/^6304[0-9A-Fa-f]{4}$/.test(cleanQris.slice(-8))) {
+    throw new Error('Format QRIS tidak valid: tag CRC 6304 tidak ditemukan.');
+  }
+  if (calculateCRC16(cleanQris.slice(0, -4)) !== cleanQris.slice(-4).toUpperCase()) {
+    throw new Error('CRC QRIS statis tidak valid. Periksa kembali payload merchant.');
   }
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error('Nominal QRIS harus lebih besar dari nol.');
   }
 
-  let qris = cleanQris.slice(0, -4);
+  let qris = cleanQris.slice(0, -8);
+  if (!qris.includes('010211')) {
+    throw new Error('QRIS sumber bukan QRIS statis (010211 tidak ditemukan).');
+  }
   qris = qris.replace('010211', '010212');
 
   const parts = qris.split('5802ID');
@@ -49,10 +54,13 @@ export function generateDynamicQRIS(
   }
 
   const amountStr = Math.round(amount).toString();
+  if (amountStr.length > 13) {
+    throw new Error('Nominal QRIS melebihi batas panjang field EMV.');
+  }
   const amountTag = `54${amountStr.length.toString().padStart(2, '0')}${amountStr}`;
 
   let feeTag = '';
-  if (fee && fee.value > 0) {
+  if (fee && Number.isFinite(fee.value) && fee.value > 0) {
     const feeValStr = fee.value.toString();
     const feeLen = feeValStr.length.toString().padStart(2, '0');
     if (fee.type === 'fixed') {
@@ -62,7 +70,7 @@ export function generateDynamicQRIS(
     }
   }
 
-  const payloadWithoutCRC = `${parts[0]}${amountTag}${feeTag}5802ID${parts[1]}`;
-  const newCRC = calculateCRC16(payloadWithoutCRC);
-  return `${payloadWithoutCRC}${newCRC}`;
+  // CRC tag 63 with length 04 must be the final field before its checksum.
+  const payloadWithoutCRC = `${parts[0]}${amountTag}${feeTag}5802ID${parts[1]}6304`;
+  return `${payloadWithoutCRC}${calculateCRC16(payloadWithoutCRC)}`;
 }
