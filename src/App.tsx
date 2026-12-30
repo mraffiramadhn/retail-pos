@@ -8,7 +8,7 @@ import {
   ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer, Settings, Store, FileDown, Save,
 } from 'lucide-react'
 import { jsPDF } from 'jspdf'
-import QRCode from 'qrcode'
+import * as QRCode from 'qrcode'
 import { generateDynamicQRIS } from './lib/qris'
 import { registerPlugin } from '@capacitor/core'
 import { supabase } from './lib/supabase'
