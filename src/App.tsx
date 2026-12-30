@@ -1,6 +1,3 @@
-const qrisMatrixBits = BigInt('0x000000000000000000000000000000000000000000000000000000000000000000000000001fc496b468888827f0082f0d04fcccccca0805d370075d44b5157402e999d31498044cba017596ccc7ebf9995d00822640223fdc4e20807f5555555555555fc00006cd4f8e88f4e000154498737d33d85120064edc79e1925c84d8059f39a165818557d803a515b3bddf4c2b4600ce975a8553558d3c00b9cb3b475d5e79e5004f05b6c2429e3055c0354672d2cd7e82b3c0027542e49d726a70500fc1de6823ebd5655005f7ab50d564cd7058032714f1c860dd055600deab872c5c400996009048b65b3afef4b3005d830a08805e2c0840300bf67b32dc615ee0046191b4d673055170099f381a05e95c5768005842dccb3958165401f16b18fd4cfeca34012e3fad14de00d5ee0029817a4b3a2014a7005ff5b3d3f5dd04fec02e32a49389111163000752ff9dd5dddd75d0008a3f2b22444448c8027fe5a65f777757dc0373971bc55dddc3b601bd425790d25555f3006c28a1d5327215758019480cd658848f5500180615f4cbf0540e6018eaf306a4f5a5d9e009c1a274490571796000f39b1d91555053cc0206f88c12017755fc01bca7b45577155e1700e4f0ac1ed20f405d805b8363ed3cd2f47780150676a12034451fe017dc5519e059d5f9d00a505febf35529594802b13ffe5458c1895001311bcd5f71178eca00fd11e207a510979700eca2184a6b0ec595801bb4d96f790e0d9040244aa0c8142d4f17a00d589991fd18513f70000d600c63f1b7488007f21ad435b0555d640209825858fefeca2c0175fbcdf7e7e6cff500ba772577186035b3005d45a2cf0222089d402084e4f51cccccf5001fdc4fe5d6222201d00000000000000000000000000000000000000000000000000000000000000000000000000').toString(2).padStart(73 * 73, '0');
-const qrisPath = (() => { let d = ''; for (let y = 0; y < 73; y++) { let x = 0; while (x < 73) { const i = y * 73 + x; if (qrisMatrixBits[i] === '1') { const start = x; while (x < 73 && qrisMatrixBits[y * 73 + x] === '1') x++; const w = x - start; d += 'M' + start + ' ' + y + 'h' + w + 'v1h-' + w + 'z'; } else x++; } } return d; })();
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
@@ -11,6 +8,8 @@ import {
   ShoppingBag, ShoppingCart, Trash2, X, RefreshCw, Sun, Moon, Printer, Settings, Store, FileDown, Save,
 } from 'lucide-react'
 import { jsPDF } from 'jspdf'
+import * as QRCode from 'qrcode'
+import { generateDynamicQRIS } from './lib/qris'
 import { registerPlugin } from '@capacitor/core'
 import { supabase } from './lib/supabase'
 import { PrinterSettings } from './components/PrinterSettings'
@@ -26,7 +25,7 @@ type Product = {
   product_variants?: ProductVariant[]
 }
 type Category = { id: string; name: string }
-type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
+type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; payment_status?: 'pending' | 'paid' | 'failed'; qris_payload?: string | null; paid_at?: string | null; created_at: string; profiles?: { full_name: string } | null }
 type DailyProductSale = { name: string; variant: string; quantity: number; unitPrice: number; subtotal: number }
 type DownloadSaverPlugin = { saveFile(options:{filename:string;base64Data:string}):Promise<{uri:string}> }
 const DownloadSaver = registerPlugin<DownloadSaverPlugin>('DownloadSaver')
@@ -114,6 +113,8 @@ export default function App() {
   const [payOpen, setPayOpen] = useState(false)
   const [payMethod, setPayMethod] = useState('cash')
   const [received, setReceived] = useState('')
+  const [qrisPendingSale, setQrisPendingSale] = useState<{id:string;items:CartLine[];total:number;customerName:string} | null>(null)
+  const [qrisDataUrl, setQrisDataUrl] = useState('')
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null)
   const [busy, setBusy] = useState(false)
   const [productSuccess, setProductSuccess] = useState(false)
@@ -438,17 +439,39 @@ export default function App() {
   }
 
   async function completePayment() {
-    if (!supabase || !user || !cart.length) return
+    if (!supabase || !user || !cart.length || busy) return
     const operationStartedAt = Date.now()
     const amount = payMethod === 'cash' ? Number(received) : cartTotal
     if (!Number.isFinite(amount) || amount < cartTotal) {
       setNotice('Nominal uang yang diterima belum mencukupi total pembayaran.')
       return
     }
+
+    let dynamicQrisPayload: string | null = null
+    let dynamicQrisImage = ''
+    if (payMethod === 'qris') {
+      const staticQris = import.meta.env.VITE_QRIS_STATIC_PAYLOAD
+      if (!staticQris?.trim()) {
+        setNotice('QRIS belum dikonfigurasi. Admin perlu mengisi VITE_QRIS_STATIC_PAYLOAD pada environment deployment.')
+        return
+      }
+      try {
+        dynamicQrisPayload = generateDynamicQRIS(staticQris, cartTotal)
+        dynamicQrisImage = await QRCode.toDataURL(dynamicQrisPayload, { errorCorrectionLevel:'M', margin:2, width:320 })
+      } catch (qrisError) {
+        setNotice(qrisError instanceof Error ? qrisError.message : 'Gagal membuat QRIS dinamis.')
+        return
+      }
+    }
+
     setBusy(true); setNotice('')
     const purchasedItems = cart.map(item => ({...item}))
     try {
-      const { data: sale, error: saleError } = await supabase.from('sales').insert({ cashier_id:user.id, status:'draft', subtotal:cartTotal, discount_amount:0, amount_received:0, customer_name:customerName.trim() || null }).select('id').single()
+      const { data: sale, error: saleError } = await supabase.from('sales').insert({
+        cashier_id:user.id, status:'draft', subtotal:cartTotal, discount_amount:0,
+        amount_received:0, customer_name:customerName.trim() || null,
+        payment_method:payMethod, payment_status:'pending', qris_payload:dynamicQrisPayload,
+      }).select('id').single()
       if (saleError) throw saleError
       const items = cart.map(x => {
         const unitPrice = Number(x.product.selling_price) + Number(x.variant?.extra_price || 0)
@@ -465,7 +488,17 @@ export default function App() {
         await supabase.from('sales').delete().eq('id',sale.id)
         throw itemError
       }
-      const { data: result, error: checkoutError } = await supabase.rpc('checkout_sale', { p_sale_id:sale.id, p_payment_method:payMethod, p_amount_received:amount })
+
+      if (payMethod === 'qris') {
+        setQrisPendingSale({id:sale.id,items:purchasedItems,total:cartTotal,customerName:customerName.trim()})
+        setQrisDataUrl(dynamicQrisImage)
+        setReceived('')
+        return
+      }
+
+      const { data: result, error: checkoutError } = await supabase.rpc('checkout_sale', {
+        p_sale_id:sale.id, p_payment_method:payMethod, p_amount_received:amount,
+      })
       if (checkoutError) throw checkoutError
       const completed = Array.isArray(result) ? result[0] : result as any
       if (!completed?.transaction_code) throw new Error('Pembayaran tercatat, tetapi ID transaksi tidak diterima. Hubungi administrator sebelum mengulang transaksi.')
@@ -482,6 +515,31 @@ export default function App() {
     } finally {
       const remaining = 520 - (Date.now() - operationStartedAt)
       if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining))
+      setBusy(false)
+    }
+  }
+
+  async function confirmQrisPayment() {
+    if (!supabase || !qrisPendingSale || busy) return
+    setBusy(true); setNotice('')
+    try {
+      const {data,error:confirmError} = await supabase.rpc('confirm_qris_payment',{p_sale_id:qrisPendingSale.id})
+      if (confirmError) throw confirmError
+      const completed = Array.isArray(data) ? data[0] : data as any
+      if (!completed?.transaction_code) throw new Error('Konfirmasi tidak menghasilkan ID transaksi. Periksa riwayat transaksi sebelum mencoba lagi.')
+      setCompletedSale({
+        transaction_code:completed.transaction_code, receipt_number:completed.receipt_number,
+        completed_at:new Date().toISOString(), total:Number(completed.total_amount),
+        received:Number(completed.total_amount), change:0, payment_method:'qris',
+        customer_name:qrisPendingSale.customerName, items:qrisPendingSale.items,
+      })
+      setCart([]); setCustomerName(''); setPayOpen(false); setReceived('')
+      setQrisPendingSale(null); setQrisDataUrl('')
+      await loadData()
+      await loadTodayProductSales()
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Konfirmasi QRIS gagal.')
+    } finally {
       setBusy(false)
     }
   }
@@ -685,7 +743,7 @@ export default function App() {
       </div>
     </section>
 
-    {payOpen&&<div className="modal-backdrop"><form className="modal-card payment-modal" onSubmit={e=>{e.preventDefault();completePayment()}}><div className="modal-heading"><div><h2>{payMethod==='qris'?'Pembayaran QRIS':'Pembayaran tunai'}</h2><p>Total yang harus dibayar</p></div><button type="button" className="icon-button" onClick={()=>setPayOpen(false)}><X size={18}/></button></div>{notice&&<div className="app-notice" role="alert"><span>{notice}</span><button type="button" onClick={()=>setNotice('')} aria-label="Tutup pesan"><X size={15}/></button></div>}<div className="payment-total">{money(cartTotal)}</div><label className="field-label">Metode pembayaran<select value={payMethod} onChange={e=>{setPayMethod(e.target.value);setReceived('')}}><option value="cash">Tunai</option><option value="qris">QRIS</option></select></label>{payMethod==='cash'?<><label className="field-label">Uang dari pelanggan<input type="number" min={cartTotal} step="1" required autoFocus value={received} onChange={e=>setReceived(e.target.value)} placeholder="Masukkan nominal uang"/></label><div className="change-preview"><span>Kembalian</span><strong>{money(Math.max(0,Number(received||0)-cartTotal))}</strong></div><button type="submit" className="primary-action full-action" disabled={busy||!received||Number(received)<cartTotal}>{busy?<><LoaderCircle className="button-spinner" size={16}/> Memproses pembayaran…</>:'Diterima'}</button></>:<><div className="qris-instructions"><svg className="qris-code" viewBox="0 0 73 73" role="img" aria-label="Kode QRIS pembayaran toko" shapeRendering="crispEdges"><rect width="73" height="73" fill="#fff"/><path d={qrisPath} fill="#000"/></svg><strong>Scan QRIS untuk membayar</strong><span>Pastikan nominal pembayaran sesuai dengan total di atas. Setelah pembayaran diterima, tekan tombol di bawah.</span></div><button type="submit" className="primary-action full-action" disabled={busy}>{busy?<><LoaderCircle className="button-spinner" size={16}/> Memproses pembayaran…</>:'Diterima'}</button></>}</form></div>}
+    {payOpen&&<div className="modal-backdrop"><form className="modal-card payment-modal" onSubmit={e=>{e.preventDefault();if(qrisPendingSale){void confirmQrisPayment()}else{void completePayment()}}}><div className="modal-heading"><div><h2>{payMethod==='qris'?'Pembayaran QRIS Dinamis':'Pembayaran tunai'}</h2><p>Total yang harus dibayar</p></div><button type="button" className="icon-button" onClick={()=>{if(!qrisPendingSale)setPayOpen(false)}} disabled={!!qrisPendingSale}><X size={18}/></button></div>{notice&&<div className="app-notice" role="alert"><span>{notice}</span><button type="button" onClick={()=>setNotice('')} aria-label="Tutup pesan"><X size={15}/></button></div>}<div className="payment-total">{money(cartTotal)}</div><label className="field-label">Metode pembayaran<select value={payMethod} disabled={!!qrisPendingSale} onChange={e=>{setPayMethod(e.target.value);setReceived('')}}><option value="cash">Tunai</option><option value="qris">QRIS</option></select></label>{payMethod==='cash'?<><label className="field-label">Uang dari pelanggan<input type="number" min={cartTotal} step="1" required autoFocus value={received} onChange={e=>setReceived(e.target.value)} placeholder="Masukkan nominal uang"/></label><div className="change-preview"><span>Kembalian</span><strong>{money(Math.max(0,Number(received||0)-cartTotal))}</strong></div><button type="submit" className="primary-action full-action" disabled={busy||!received||Number(received)<cartTotal}>{busy?<><LoaderCircle className="button-spinner" size={16}/> Memproses pembayaran…</>:'Diterima'}</button></>:qrisPendingSale&&qrisDataUrl?<><div className="qris-instructions"><img className="qris-code" src={qrisDataUrl} alt="QRIS dinamis dengan nominal transaksi"/><strong>Scan QRIS untuk membayar {money(qrisPendingSale.total)}</strong><span>Setelah pelanggan membayar, periksa notifikasi atau riwayat transaksi pada aplikasi merchant QRIS. Jangan konfirmasi hanya berdasarkan tampilan berhasil di perangkat pelanggan.</span></div><button type="button" className="primary-action full-action" disabled={busy} onClick={()=>void confirmQrisPayment()}>{busy?<><LoaderCircle className="button-spinner" size={16}/> Memverifikasi…</>:'Saya sudah memverifikasi pembayaran di aplikasi merchant'}</button></>:<><div className="qris-instructions"><strong>QRIS dinamis siap dibuat</strong><span>Nominal akan dikunci pada payload transaksi ini. Kode QR akan ditampilkan setelah dibuat.</span></div><button type="submit" className="primary-action full-action" disabled={busy}>{busy?<><LoaderCircle className="button-spinner" size={16}/> Membuat QRIS…</>:'Buat QRIS Dinamis'}</button></>}</form></div>}
 
     {completedSale&&<div className="modal-backdrop success-backdrop"><section className="modal-card success-card"><div className="success-icon"><Check size={28}/></div><div className="success-heading"><span>PAYMENT CONFIRMED</span><h2>Transaction Successful</h2><p>Pembayaran berhasil diterima dan transaksi sudah tersimpan.</p></div><div className="success-code"><span>ID Transaksi</span><strong>{completedSale.transaction_code}</strong><a href={base+'/trx/'+completedSale.transaction_code}>Lihat detail transaksi ↗</a></div><div className="success-items">{completedSale.items.map((item,i)=><div className="success-item" key={i}><span>{item.product.name}{item.variant?' · '+item.variant.name:''} × {item.quantity}</span><strong>{money((Number(item.product.selling_price)+Number(item.variant?.extra_price||0))*item.quantity)}</strong></div>)}</div><div className="success-totals">{completedSale.customer_name&&<div><span>Nama pelanggan</span><strong>{completedSale.customer_name}</strong></div>}<div><span>Total belanja</span><strong>{money(completedSale.total)}</strong></div><div><span>Metode pembayaran</span><strong>{completedSale.payment_method==='qris'?'QRIS':'Tunai'}</strong></div><div><span>Nominal pembayaran</span><strong>{money(completedSale.received)}</strong></div>{completedSale.payment_method==='cash'&&<div><span>Kembalian</span><strong>{money(completedSale.change)}</strong></div>}</div><div className="success-actions"><button className="secondary-action" onClick={handlePrintReceipt}><Printer size={15}/> Cetak Struk</button><button className="secondary-action" onClick={()=>{setCompletedSale(null);setPage('kasir')}}>Transaksi Baru</button><a className="primary-action" href={base+'/trx/'+completedSale.transaction_code}>Cek Detail Pesanan</a></div><section className="print-receipt" aria-label="Struk transaksi"><header><h1>{storeName||'Toko Utama'}</h1>{storeAddress&&<p>{storeAddress}</p>}{storePhone&&<p>Telp: {storePhone}</p>}<p>STRUK PEMBELIAN</p></header><div className="receipt-meta">{completedSale.customer_name&&<div><span>Pelanggan</span><strong>{completedSale.customer_name}</strong></div>}<div><span>ID Transaksi</span><strong>{completedSale.transaction_code}</strong></div><div><span>No. Struk</span><strong>{completedSale.receipt_number||completedSale.transaction_code}</strong></div><div><span>Tanggal</span><strong>{new Date(completedSale.completed_at).toLocaleString('id-ID')}</strong></div><div><span>Kasir</span><strong>{user?.full_name||'Kasir'}</strong></div></div><div className="receipt-items">{completedSale.items.map((item,i)=><div className="receipt-item" key={i}><strong>{item.product.name}{item.variant?' · '+item.variant.name:''}</strong><div><span>{item.quantity} × {money(Number(item.product.selling_price)+Number(item.variant?.extra_price||0))}</span><b>{money((Number(item.product.selling_price)+Number(item.variant?.extra_price||0))*item.quantity)}</b></div></div>)}</div><div className="receipt-total"><div><span>Total</span><strong>{money(completedSale.total)}</strong></div><div><span>Metode</span><strong>{completedSale.payment_method==='qris'?'QRIS':'Tunai'}</strong></div><div><span>Dibayar</span><strong>{money(completedSale.received)}</strong></div>{completedSale.payment_method==='cash'&&<div><span>Kembalian</span><strong>{money(completedSale.change)}</strong></div>}</div><footer><strong>Terima kasih telah berbelanja!</strong><span>Simpan struk ini sebagai bukti transaksi.</span></footer></section></section></div>}
 

@@ -51,3 +51,12 @@ The Supabase Auth URL configuration must allow the deployed site's origin and th
 6. Cloudflare Pages deployment and `pos.ramaspace.my.id` domain setup
 
 All database writes that affect stock or money must be performed by validated database transactions/RPCs, not by client-side arithmetic.
+
+## Dynamic QRIS
+
+Set `VITE_QRIS_STATIC_PAYLOAD` in the local `.env.local` file and in the Cloudflare Pages build environment. Use the merchant's static QRIS EMVCo payload, including its original four-character CRC. Vite `VITE_*` variables are bundled into the browser, so this value is public payment data and must not be used for API credentials.
+
+The POS converts the configured static payload into an amount-specific QRIS payload and renders the resulting QR code. QRIS checkout stays pending until the cashier checks the merchant/acquirer app and explicitly confirms settlement in the POS. This is **manual merchant-side confirmation**, not automatic bank/acquirer webhook verification; do not confirm based only on the customer's success screen. Stock is deducted only after the confirmation RPC succeeds.
+
+The database stores `qris_payload`, `payment_status` (`pending`, `paid`, `failed`), and `paid_at` on `public.sales`. `payment_method` is constrained to `cash` or `qris`; legacy NULL values were backfilled to `cash` before the constraint was applied.
+For Android builds triggered by GitHub Actions, also add the same value as the repository Actions secret `VITE_QRIS_STATIC_PAYLOAD`; both Android workflows pass it into the Vite build.
