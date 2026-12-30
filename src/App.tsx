@@ -25,7 +25,7 @@ type Product = {
   product_variants?: ProductVariant[]
 }
 type Category = { id: string; name: string }
-type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; created_at: string; profiles?: { full_name: string } | null }
+type Sale = { id: string; receipt_number: string | null; transaction_code?: string | null; status: string; total_amount: number | null; payment_method: string | null; payment_status?: 'pending' | 'paid' | 'failed'; qris_payload?: string | null; paid_at?: string | null; created_at: string; profiles?: { full_name: string } | null }
 type DailyProductSale = { name: string; variant: string; quantity: number; unitPrice: number; subtotal: number }
 type DownloadSaverPlugin = { saveFile(options:{filename:string;base64Data:string}):Promise<{uri:string}> }
 const DownloadSaver = registerPlugin<DownloadSaverPlugin>('DownloadSaver')
