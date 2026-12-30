@@ -29,7 +29,7 @@ export function generateDynamicQRIS(
   fee?: FeeOption
 ): string {
   const cleanQris = staticQris.trim();
-  if (cleanQris.length < 24 || !cleanQris.endsWith(cleanQris.slice(-8))) {
+  if (cleanQris.length < 24) {
     throw new Error('String QRIS statis tidak valid.');
   }
   if (!/^6304[0-9A-Fa-f]{4}$/.test(cleanQris.slice(-8))) {
